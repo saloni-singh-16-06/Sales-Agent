@@ -1,0 +1,3216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autodesk Sales Assistant – Executive Prototype</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --sf-blue:    #0070d2;
+      --sf-blue-dk: #005fb2;
+      --sf-nav:     #16325c;
+      --sf-nav2:    #1b4077;
+      --sf-bg:      #f3f3f3;
+      --sf-card:    #ffffff;
+      --sf-border:  #dddbda;
+      --sf-text:    #3e3e3c;
+      --sf-label:   #706e6b;
+      --sf-green:   #2e844a;
+      --sf-orange:  #e8830a;
+      --sf-red:     #ba0517;
+      --adt-orange: #e87c1e;
+      --agent-bg:   #f0f7ff;
+      --agent-sent: #e8f4ff;
+      --chat-w:     420px;
+    }
+    html, body { height: 100%; font-family: 'Salesforce Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--sf-bg); color: var(--sf-text); font-size: 13px; }
+
+    /* ── Top Nav ──────────────────────────────────────────────── */
+    .top-nav {
+      background: var(--sf-nav); height: 52px; display: flex; align-items: center;
+      padding: 0 16px; gap: 12px; box-shadow: 0 2px 4px rgba(0,0,0,.35);
+      position: sticky; top: 0; z-index: 200;
+    }
+    .adt-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; cursor: pointer; }
+    .adt-logo-icon { width: 32px; height: 32px; background: var(--adt-orange); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; font-size: 15px; }
+    .adt-logo-text { color: #fff; font-size: 14px; font-weight: 600; }
+    .nav-divider { width: 1px; height: 24px; background: rgba(255,255,255,.2); margin: 0 4px; }
+    .nav-app { color: rgba(255,255,255,.7); font-size: 13px; }
+    .nav-links { display: flex; gap: 2px; margin-left: 8px; }
+    .nav-links a { color: rgba(255,255,255,.8); text-decoration: none; padding: 6px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: background .15s; }
+    .nav-links a:hover, .nav-links a.active { background: rgba(255,255,255,.15); color: #fff; }
+    .nav-spacer { flex: 1; }
+    .nav-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--adt-orange); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 700; }
+    .nav-search { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 4px; padding: 5px 10px; color: #fff; font-size: 12px; width: 200px; }
+    .nav-search::placeholder { color: rgba(255,255,255,.5); }
+    .agent-toggle-btn { background: var(--adt-orange); border: none; border-radius: 6px; color: #fff; font-size: 12px; font-weight: 600; padding: 6px 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .agent-toggle-btn:hover { background: #d06b10; }
+    .agent-toggle-btn .dot { width: 7px; height: 7px; border-radius: 50%; background: #7aff7a; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* ── Sub-nav ──────────────────────────────────────────────── */
+    .subnav { background: var(--sf-nav2); padding: 0 16px; display: flex; align-items: center; height: 36px; gap: 6px; font-size: 12px; color: rgba(255,255,255,.7); }
+    .subnav a { color: rgba(255,255,255,.7); text-decoration: none; cursor: pointer; }
+    .subnav a:hover { color: #fff; text-decoration: underline; }
+    .subnav .sep { opacity: .5; }
+
+    /* ── Layout ───────────────────────────────────────────────── */
+    .layout { display: flex; height: calc(100vh - 88px); overflow: hidden; }
+    .main-content { flex: 1; overflow-y: auto; padding: 16px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ── Buttons ──────────────────────────────────────────────── */
+    .btn { padding: 7px 16px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all .15s; }
+    .btn-primary { background: var(--sf-blue); color: #fff; border-color: var(--sf-blue); }
+    .btn-primary:hover { background: var(--sf-blue-dk); }
+    .btn-outline { background: #fff; color: var(--sf-blue); border-color: var(--sf-border); }
+    .btn-outline:hover { border-color: var(--sf-blue); }
+    .btn-agent { background: var(--adt-orange); color: #fff; border-color: var(--adt-orange); }
+    .btn-agent:hover { background: #d06b10; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+    /* ── Badges ───────────────────────────────────────────────── */
+    .badge { font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 12px; }
+    .badge-stage { background: #d4e5ff; color: #0050a0; }
+    .badge-green { background: #d4edda; color: var(--sf-green); }
+    .badge-orange { background: #fff3cd; color: #856404; }
+    .badge-gray { background: #f0f0f0; color: #555; }
+    .badge-red { background: #fde8e8; color: var(--sf-red); }
+    .badge-purple { background: #f0e8ff; color: #6b28a0; }
+
+    /* ── Cards ────────────────────────────────────────────────── */
+    .card { background: var(--sf-card); border: 1px solid var(--sf-border); border-radius: 6px; overflow: hidden; }
+    .card-header { padding: 10px 16px; border-bottom: 1px solid var(--sf-border); display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; background: #fafafa; }
+    .card-body { padding: 14px 16px; }
+
+    /* ════════════════════════════════════════════════════════════
+       ACCOUNTS LIST VIEW
+    ════════════════════════════════════════════════════════════ */
+    .accounts-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .accounts-toolbar h2 { font-size: 18px; font-weight: 700; flex: 1; }
+    .search-box { border: 1px solid var(--sf-border); border-radius: 20px; padding: 7px 14px; font-size: 13px; width: 240px; outline: none; }
+    .search-box:focus { border-color: var(--sf-blue); }
+    .filter-chip { border: 1px solid var(--sf-border); border-radius: 16px; padding: 5px 12px; font-size: 12px; cursor: pointer; background: #fff; color: var(--sf-text); transition: all .15s; }
+    .filter-chip:hover, .filter-chip.active { background: var(--sf-blue); color: #fff; border-color: var(--sf-blue); }
+
+    .accounts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+    .account-card {
+      background: #fff; border: 1px solid var(--sf-border); border-radius: 8px;
+      padding: 0; cursor: pointer; transition: box-shadow .2s, border-color .2s; overflow: hidden;
+    }
+    .account-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.1); border-color: var(--sf-blue); }
+    .account-card-top { padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+    .account-avatar {
+      width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+      font-weight: 800; color: #fff;
+    }
+    .account-info { flex: 1; min-width: 0; }
+    .account-name { font-size: 14px; font-weight: 700; color: var(--sf-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .account-meta { font-size: 11px; color: var(--sf-label); margin-top: 2px; }
+    .account-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+    .account-card-stats {
+      display: grid; grid-template-columns: repeat(3,1fr);
+      border-top: 1px solid var(--sf-border); background: #fafafa;
+    }
+    .account-stat { padding: 10px; text-align: center; border-right: 1px solid var(--sf-border); }
+    .account-stat:last-child { border-right: none; }
+    .account-stat-val { font-size: 14px; font-weight: 800; color: var(--sf-blue); }
+    .account-stat-val.green { color: var(--sf-green); }
+    .account-stat-val.orange { color: var(--adt-orange); }
+    .account-stat-label { font-size: 10px; color: var(--sf-label); margin-top: 1px; }
+    .account-card-footer { padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--sf-border); }
+    .account-contact { font-size: 11px; color: var(--sf-label); }
+    .create-opp-btn {
+      font-size: 11px; font-weight: 700; color: var(--adt-orange); background: none;
+      border: 1.5px solid var(--adt-orange); border-radius: 14px; padding: 4px 12px; cursor: pointer;
+      transition: all .15s;
+    }
+    .create-opp-btn:hover { background: var(--adt-orange); color: #fff; }
+
+    /* ════════════════════════════════════════════════════════════
+       ACCOUNT DETAIL VIEW
+    ════════════════════════════════════════════════════════════ */
+    .acct-detail-header {
+      background: var(--sf-card); border: 1px solid var(--sf-border); border-radius: 6px;
+      padding: 20px; margin-bottom: 14px; display: flex; gap: 16px; align-items: flex-start;
+    }
+    .acct-detail-avatar { width: 56px; height: 56px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: #fff; flex-shrink: 0; }
+    .acct-detail-info { flex: 1; }
+    .acct-detail-info h1 { font-size: 20px; font-weight: 800; }
+    .acct-detail-info .sub { font-size: 12px; color: var(--sf-label); margin-top: 3px; }
+    .acct-detail-info .badges { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .acct-detail-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    .acct-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+    .field-group label { display: block; font-size: 11px; color: var(--sf-label); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 3px; }
+    .field-group .value { font-size: 13px; color: var(--sf-text); font-weight: 500; }
+    .field-group .value.highlight { color: var(--sf-blue); font-weight: 600; }
+    .field-group .value.green { color: var(--sf-green); font-weight: 600; }
+
+    .contacts-list { display: flex; flex-direction: column; gap: 10px; }
+    .contact-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--sf-border); }
+    .contact-row:last-child { border-bottom: none; }
+    .contact-av { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .contact-info { flex: 1; }
+    .contact-name { font-size: 12px; font-weight: 600; }
+    .contact-role { font-size: 11px; color: var(--sf-label); }
+    .contact-action { font-size: 11px; color: var(--sf-blue); cursor: pointer; }
+
+    .activity-list { display: flex; flex-direction: column; gap: 0; }
+    .activity-item { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--sf-border); }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+    .activity-text { flex: 1; font-size: 12px; line-height: 1.4; }
+    .activity-time { font-size: 11px; color: var(--sf-label); white-space: nowrap; }
+
+    .opps-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .opps-table th { text-align: left; padding: 8px 10px; background: #f8f8f8; border-bottom: 2px solid var(--sf-border); color: var(--sf-label); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: .4px; }
+    .opps-table td { padding: 9px 10px; border-bottom: 1px solid var(--sf-border); }
+    .opps-table tr:last-child td { border-bottom: none; }
+    .opps-table tr:hover td { background: #f8faff; cursor: pointer; }
+
+    /* ════════════════════════════════════════════════════════════
+       OPPORTUNITY VIEW
+    ════════════════════════════════════════════════════════════ */
+    .kpi-strip { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi-card { background: #fff; border: 1px solid var(--sf-border); border-radius: 6px; padding: 12px 14px; position: relative; overflow: hidden; }
+    .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .kpi-card.blue::before { background: var(--sf-blue); }
+    .kpi-card.green::before { background: var(--sf-green); }
+    .kpi-card.orange::before { background: var(--adt-orange); }
+    .kpi-card.red::before { background: var(--sf-red); }
+    .kpi-label { font-size: 10px; color: var(--sf-label); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 4px; }
+    .kpi-val { font-size: 22px; font-weight: 800; color: var(--sf-text); }
+    .kpi-sub { font-size: 10px; color: var(--sf-label); margin-top: 2px; }
+    .kpi-delta { font-size: 11px; font-weight: 700; margin-top: 4px; }
+    .kpi-delta.pos { color: var(--sf-green); } .kpi-delta.neg { color: var(--sf-red); }
+
+    .record-header { background: var(--sf-card); border: 1px solid var(--sf-border); border-radius: 6px; padding: 16px 20px; margin-bottom: 14px; display: flex; align-items: flex-start; gap: 16px; }
+    .record-icon { width: 44px; height: 44px; border-radius: 8px; background: #7cb5ec; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .record-title h1 { font-size: 18px; font-weight: 700; }
+    .record-title .record-type { font-size: 11px; color: var(--sf-label); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px; }
+    .record-badges { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .header-actions { margin-left: auto; display: flex; gap: 8px; }
+
+    .stage-bar { background: var(--sf-card); border: 1px solid var(--sf-border); border-radius: 6px; padding: 12px 20px; margin-bottom: 14px; display: flex; align-items: center; }
+    .stage-step { flex: 1; text-align: center; padding: 8px 4px; font-size: 11px; font-weight: 600; color: var(--sf-label); position: relative; cursor: pointer; }
+    .stage-step::after { content: ''; position: absolute; right: -10px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-top: 18px solid transparent; border-bottom: 18px solid transparent; border-left: 10px solid #e8e8e8; z-index: 1; }
+    .stage-step:last-child::after { display: none; }
+    .stage-step.done { background: #d4e5ff; color: var(--sf-blue); }
+    .stage-step.done::after { border-left-color: #d4e5ff; }
+    .stage-step.active { background: var(--sf-blue); color: #fff; }
+    .stage-step.active::after { border-left-color: var(--sf-blue); }
+    .stage-step .stage-num { font-size: 10px; display: block; opacity: .7; }
+
+    .card-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    .opp-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+    .opp-field-group label { display: block; font-size: 11px; color: var(--sf-label); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 3px; }
+    .opp-field-group .value { font-size: 13px; font-weight: 500; }
+    .opp-field-group .value.highlight { color: var(--sf-blue); font-weight: 600; }
+    .opp-field-group .value.warning { color: var(--sf-orange); }
+    .opp-field-group .value.empty { color: #bbb; font-style: italic; }
+
+    .products-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .products-table th { text-align: left; padding: 8px 10px; background: #f8f8f8; border-bottom: 2px solid var(--sf-border); color: var(--sf-label); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: .4px; }
+    .products-table td { padding: 9px 10px; border-bottom: 1px solid var(--sf-border); vertical-align: middle; }
+    .products-table tr:last-child td { border-bottom: none; }
+    .products-table tr:hover td { background: #f8faff; }
+    .product-name { font-weight: 600; color: var(--sf-blue); }
+    .product-sku { font-size: 10px; color: var(--sf-label); }
+    .empty-products { text-align: center; padding: 24px; color: var(--sf-label); font-size: 12px; }
+    .empty-products .empty-icon { font-size: 28px; display: block; margin-bottom: 6px; }
+
+    .nba-card { border-left: 4px solid var(--adt-orange); }
+    .nba-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--sf-border); }
+    .nba-item:last-child { border-bottom: none; }
+    .nba-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .nba-text { flex: 1; }
+    .nba-text strong { display: block; font-size: 12px; }
+    .nba-text span { font-size: 11px; color: var(--sf-label); }
+    .nba-action { font-size: 11px; font-weight: 600; color: var(--sf-blue); cursor: pointer; white-space: nowrap; }
+    .nba-action:hover { text-decoration: underline; }
+
+    /* ════════════════════════════════════════════════════════════
+       CHAT PANEL
+    ════════════════════════════════════════════════════════════ */
+    .chat-panel { width: var(--chat-w); background: #fff; border-left: 1px solid var(--sf-border); display: flex; flex-direction: column; flex-shrink: 0; transform: translateX(100%); transition: transform .3s ease; position: relative; overflow: hidden; }
+    .chat-panel.open { transform: translateX(0); }
+    .chat-header { background: linear-gradient(135deg, #0050a0 0%, #0070d2 100%); padding: 14px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .chat-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--adt-orange); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .chat-header-text { flex: 1; }
+    .chat-header-text h3 { color: #fff; font-size: 14px; font-weight: 700; }
+    .chat-header-text p { color: rgba(255,255,255,.75); font-size: 11px; }
+    .chat-status { width: 9px; height: 9px; border-radius: 50%; background: #7aff7a; animation: pulse 1.5s infinite; }
+    .chat-close { background: rgba(255,255,255,.15); border: none; color: #fff; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+    .chat-close:hover { background: rgba(255,255,255,.3); }
+
+    .scenario-tabs { display: flex; border-bottom: 2px solid var(--sf-border); background: #f8f8f8; overflow-x: auto; flex-shrink: 0; }
+    .scenario-tab { padding: 8px 14px; font-size: 11px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; color: var(--sf-label); margin-bottom: -2px; transition: all .15s; }
+    .scenario-tab:hover { color: var(--sf-blue); }
+    .scenario-tab.active { color: var(--sf-blue); border-bottom-color: var(--sf-blue); background: #fff; }
+
+    .chat-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; background: var(--agent-bg); }
+    .msg { display: flex; gap: 8px; align-items: flex-end; }
+    .msg.user { flex-direction: row-reverse; }
+    .msg-avatar { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .msg-avatar.agent { background: linear-gradient(135deg,#0050a0,#0070d2); color: #fff; font-size: 14px; }
+    .msg-avatar.user { background: var(--adt-orange); color: #fff; font-size: 10px; font-weight: 700; }
+    .msg-bubble { max-width: 85%; padding: 10px 13px; border-radius: 14px; font-size: 12.5px; line-height: 1.5; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .msg.agent .msg-bubble { background: #fff; border-bottom-left-radius: 4px; color: var(--sf-text); border: 1px solid #e0e0e0; }
+    .msg.user .msg-bubble { background: var(--sf-blue); color: #fff; border-bottom-right-radius: 4px; }
+    .msg-time { font-size: 10px; color: #aaa; margin-top: 3px; padding: 0 4px; }
+    .msg.agent .msg-time { text-align: left; }
+    .msg.user .msg-time { text-align: right; }
+
+    .typing-bubble { background: #fff; border: 1px solid #e0e0e0; border-radius: 14px; border-bottom-left-radius: 4px; padding: 12px 16px; display: flex; gap: 4px; align-items: center; }
+    .typing-dot { width: 7px; height: 7px; border-radius: 50%; background: #aaa; animation: type 1.2s infinite; }
+    .typing-dot:nth-child(2) { animation-delay: .2s; }
+    .typing-dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes type { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+
+    .chat-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chat-btn { padding: 6px 12px; border-radius: 16px; font-size: 11.5px; font-weight: 600; cursor: pointer; border: 1.5px solid; transition: all .15s; }
+    .chat-btn-primary { background: var(--sf-blue); color: #fff; border-color: var(--sf-blue); }
+    .chat-btn-primary:hover { background: var(--sf-blue-dk); }
+    .chat-btn-secondary { background: #fff; color: var(--sf-blue); border-color: var(--sf-blue); }
+    .chat-btn-secondary:hover { background: var(--agent-sent); }
+    .chat-btn-green { background: var(--sf-green); color: #fff; border-color: var(--sf-green); }
+    .chat-btn-orange { background: var(--adt-orange); color: #fff; border-color: var(--adt-orange); }
+    .chat-btn-outline { background: #fff; color: #555; border-color: #ccc; }
+    .chat-btn-outline:hover { border-color: #888; }
+    .chat-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .chat-card { background: #f0f7ff; border: 1px solid #b8d4f0; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 12px; }
+    .chat-card-title { font-weight: 700; color: var(--sf-blue); margin-bottom: 6px; font-size: 12px; }
+    .chat-card-row { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #dce8f8; }
+    .chat-card-row:last-child { border-bottom: none; }
+    .chat-card-row .k { color: var(--sf-label); }
+    .chat-card-row .v { font-weight: 600; }
+
+    .success-banner { background: #d4edda; border: 1px solid #a3cfbb; border-radius: 8px; padding: 10px 12px; margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #155724; font-weight: 600; }
+    .warning-banner { background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 10px 12px; margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #856404; }
+
+    .product-chips { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .product-chip { background: #fff; border: 1.5px solid var(--sf-border); border-radius: 8px; padding: 8px 12px; cursor: pointer; transition: all .15s; display: flex; align-items: center; justify-content: space-between; }
+    .product-chip:hover { border-color: var(--sf-blue); background: #f0f7ff; }
+    .product-chip.selected { border-color: var(--sf-green); background: #d4edda; }
+    .product-chip-name { font-weight: 600; font-size: 12px; }
+    .product-chip-detail { font-size: 10px; color: var(--sf-label); }
+    .product-chip-price { font-weight: 700; color: var(--sf-blue); font-size: 12px; }
+
+    .stage-visual { display: flex; align-items: center; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+    .sv-step { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 12px; border: 1.5px solid; }
+    .sv-step.done { background: #d4e5ff; color: var(--sf-blue); border-color: var(--sf-blue); }
+    .sv-step.active { background: var(--sf-blue); color: #fff; border-color: var(--sf-blue); }
+    .sv-step.next { background: #d4edda; color: var(--sf-green); border-color: var(--sf-green); animation: glow .8s ease-in-out infinite alternate; }
+    .sv-step.future { background: #f0f0f0; color: #aaa; border-color: #ccc; }
+    @keyframes glow { from{box-shadow:0 0 0 0 rgba(46,132,74,.3)} to{box-shadow:0 0 0 5px rgba(46,132,74,0)} }
+    .sv-arrow { color: #bbb; font-size: 12px; }
+
+    .metric-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .metric-chip { flex: 1; min-width: 90px; background: #fff; border: 1px solid var(--sf-border); border-radius: 8px; padding: 8px 10px; text-align: center; }
+    .metric-chip .mc-val { font-size: 18px; font-weight: 800; color: var(--sf-blue); }
+    .metric-chip .mc-val.green { color: var(--sf-green); }
+    .metric-chip .mc-val.orange { color: var(--adt-orange); }
+    .metric-chip .mc-label { font-size: 10px; color: var(--sf-label); margin-top: 2px; }
+
+    .chat-input-area { background: #fff; border-top: 1px solid var(--sf-border); padding: 10px 12px; flex-shrink: 0; }
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input { flex: 1; border: 1.5px solid var(--sf-border); border-radius: 20px; padding: 8px 14px; font-size: 13px; outline: none; resize: none; transition: border-color .15s; }
+    .chat-input:focus { border-color: var(--sf-blue); }
+    .chat-send { width: 36px; height: 36px; border-radius: 50%; background: var(--sf-blue); border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .chat-send:hover { background: var(--sf-blue-dk); }
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .qp { font-size: 11px; padding: 4px 10px; border-radius: 12px; border: 1px solid var(--sf-border); background: #f8f8f8; cursor: pointer; color: var(--sf-blue); font-weight: 500; transition: all .15s; }
+    .qp:hover { background: var(--agent-sent); border-color: var(--sf-blue); }
+
+    /* Context banner in chat */
+    .chat-context-bar { background: #f0f7ff; border-bottom: 1px solid #b8d4f0; padding: 8px 14px; font-size: 11px; color: #0050a0; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .chat-context-bar .ctx-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--adt-orange); flex-shrink: 0; }
+
+    /* Animations */
+    .fade-in { animation: fadeIn .4s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+
+    /* ════════════════════════════════════════════════════════════
+       OPPORTUNITY VIEW — SALESFORCE-STYLE
+    ════════════════════════════════════════════════════════════ */
+
+    /* Global value classes (used by JS) */
+    .value { font-size: 13px; font-weight: 500; color: var(--sf-text); }
+    .value.highlight { color: var(--sf-blue); font-weight: 600; }
+    .value.warning   { color: var(--sf-orange); }
+    .value.empty     { color: #bbb; }
+    .value.green     { color: var(--sf-green); font-weight: 600; }
+    .value.link      { color: var(--sf-blue); cursor: pointer; }
+    .value.link:hover{ text-decoration: underline; }
+
+    /* Record header */
+    .opp-rec-hdr {
+      background: var(--sf-card); border: 1px solid var(--sf-border);
+      border-radius: 6px 6px 0 0; padding: 14px 18px 12px;
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .opp-rec-icon {
+      width: 38px; height: 38px; border-radius: 50%; background: #e87c1e;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px; flex-shrink: 0; margin-top: 2px;
+    }
+    .opp-rec-body { flex: 1; min-width: 0; }
+    .opp-rec-type  { font-size: 10px; color: var(--sf-label); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 1px; }
+    .opp-rec-title { font-size: 18px; font-weight: 800; margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .opp-hdr-fields { display: flex; gap: 28px; flex-wrap: wrap; }
+    .opp-hdr-field  { min-width: 100px; }
+    .opp-hdr-field > label { display: block; font-size: 10px; color: var(--sf-label); margin-bottom: 2px; }
+    .opp-hdr-field > .hval { font-size: 12.5px; font-weight: 500; color: var(--sf-text); }
+    .opp-hdr-field > .hval.link { color: var(--sf-blue); cursor: pointer; }
+    .opp-hdr-field > .hval.empty { color: #bbb; }
+    .opp-rec-actions { display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0; align-items: flex-start; }
+
+    /* Chevron stage bar */
+    .opp-stage-wrap {
+      background: var(--sf-card); border: 1px solid var(--sf-border); border-top: none;
+      padding: 0 14px 0 0; display: flex; align-items: stretch; margin-bottom: 0; overflow: hidden;
+    }
+    .opp-stage-back {
+      width: 32px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--sf-label); font-size: 20px; flex-shrink: 0;
+      border-right: 1px solid var(--sf-border);
+    }
+    .opp-stage-steps { flex: 1; display: flex; }
+    .opp-stage-step {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px;
+      padding: 9px 4px; font-size: 11px; font-weight: 600; cursor: pointer;
+      background: #f3f3f3; color: var(--sf-label); position: relative;
+      clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%, 13px 50%);
+      transition: background .15s;
+    }
+    .opp-stage-step:first-child { clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%); }
+    .opp-stage-step.done   { background: #c2f0db; color: #156343; }
+    .opp-stage-step.active { background: var(--sf-blue); color: #fff; }
+    .opp-stage-chk { font-size: 11px; display: none; }
+    .opp-stage-step.done .opp-stage-chk { display: inline; }
+    .opp-change-stage-btn { flex-shrink: 0; align-self: center; margin-left: 10px; white-space: nowrap; }
+
+    /* Tabs */
+    .opp-tab-bar {
+      background: var(--sf-card); border: 1px solid var(--sf-border); border-top: none;
+      border-radius: 0 0 0 0; display: flex; padding: 0 16px;
+      border-bottom: 2px solid var(--sf-border); margin-bottom: 14px;
+    }
+    .opp-tab {
+      padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+      color: var(--sf-label); border-bottom: 3px solid transparent;
+      margin-bottom: -2px; transition: all .15s; white-space: nowrap;
+    }
+    .opp-tab:hover { color: var(--sf-blue); }
+    .opp-tab.active { color: var(--sf-blue); border-bottom-color: var(--sf-blue); }
+
+    /* Two-column layout */
+    .opp-two-col { display: grid; grid-template-columns: 1fr 310px; gap: 14px; }
+    .opp-left-col  { display: flex; flex-direction: column; gap: 12px; }
+    .opp-right-col { display: flex; flex-direction: column; gap: 12px; }
+
+    /* SF collapsible sections */
+    .sf-section { background: var(--sf-card); border: 1px solid var(--sf-border); border-radius: 6px; overflow: hidden; }
+    .sf-section-hdr {
+      display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+      font-size: 13.5px; font-weight: 700; cursor: pointer; user-select: none;
+      border-bottom: 1px solid var(--sf-border); background: #fafafa;
+    }
+    .sf-chev { font-size: 10px; color: var(--sf-label); transition: transform .2s; display: inline-block; }
+    .sf-chev.collapsed { transform: rotate(-90deg); }
+    .sf-section-body { padding: 14px 16px; }
+    .sf-section-body.hidden { display: none; }
+
+    /* SF field grid */
+    .sf-field-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+    .sf-field label { display: block; font-size: 11px; color: var(--sf-label); margin-bottom: 3px; }
+    .sf-field label .info-i { color: #aaa; font-size: 10px; font-style: normal; }
+    .sf-field { position: relative; }
+    .sf-edit-ico { position: absolute; right: 0; top: 0; font-size: 11px; color: #bbb; cursor: pointer; opacity: 0; transition: opacity .15s; }
+    .sf-field:hover .sf-edit-ico { opacity: 1; }
+
+    /* Products section */
+    .prod-sec-hdr {
+      display: flex; align-items: center; padding: 10px 14px;
+      border-bottom: 1px solid var(--sf-border); background: #fafafa; gap: 8px;
+    }
+    .prod-sec-hdr strong { font-size: 13.5px; font-weight: 700; flex: 1; }
+    .prod-sec-meta { font-size: 11px; color: var(--sf-label); padding: 5px 14px; border-bottom: 1px solid var(--sf-border); }
+    .prod-table-sf { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .prod-table-sf th {
+      text-align: left; padding: 7px 10px; background: #f8f8f8;
+      border-bottom: 2px solid var(--sf-border); color: var(--sf-label);
+      font-weight: 700; font-size: 10px; text-transform: uppercase;
+      letter-spacing: .4px; white-space: nowrap;
+    }
+    .prod-table-sf th .sort-ico { color: #bbb; font-size: 9px; margin-left: 2px; }
+    .prod-table-sf td { padding: 9px 10px; border-bottom: 1px solid var(--sf-border); vertical-align: middle; }
+    .prod-table-sf tr:last-child td { border-bottom: none; }
+    .prod-table-sf tr:hover td { background: #f8faff; }
+    .prod-num { width: 30px; color: var(--sf-label); font-size: 11px; }
+    .prod-oli-badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #d4edda; color: #155724; }
+
+    /* Clari / right panel widgets */
+    .clari-widget { background: var(--sf-card); border: 1px solid var(--sf-border); border-radius: 6px; overflow: hidden; }
+    .clari-hdr { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--sf-border); background: #fafafa; }
+    .clari-logo { width: 26px; height: 26px; background: linear-gradient(135deg,#4e74c4,#2d54a4); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; font-weight: 800; flex-shrink: 0; }
+    .clari-hdr-title { font-size: 13px; font-weight: 700; flex: 1; }
+    .clari-small-btn { font-size: 11px; padding: 4px 10px; border: 1px solid var(--sf-border); border-radius: 4px; background: #fff; cursor: pointer; color: var(--sf-text); font-weight: 500; white-space: nowrap; }
+    .clari-small-btn:hover { border-color: var(--sf-blue); color: var(--sf-blue); }
+    .sales-eng-body { padding: 10px 14px; }
+    .sales-eng-hdr-row { display: flex; align-items: center; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: var(--sf-text); }
+    .cadence-section { padding: 10px 14px; border-top: 1px solid var(--sf-border); }
+    .cadence-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    .cadence-plus { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--sf-border); display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; color: var(--sf-label); }
+    .add-cadence-btn { font-size: 11px; padding: 5px 14px; border-radius: 4px; background: var(--sf-blue); color: #fff; border: none; cursor: pointer; display: block; margin: 0 auto; }
+
+    /* Activity widget */
+    .activity-widget { background: var(--sf-card); border: 1px solid var(--sf-border); border-radius: 6px; overflow: hidden; }
+    .activity-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--sf-border); background: #fafafa; }
+    .activity-top strong { font-size: 12px; font-weight: 700; }
+    .activity-top-links { display: flex; gap: 8px; font-size: 11px; color: var(--sf-blue); }
+    .activity-top-links span { cursor: pointer; }
+    .activity-top-links span:hover { text-decoration: underline; }
+    .activity-btns { display: flex; gap: 6px; padding: 8px 12px; flex-wrap: wrap; border-bottom: 1px solid var(--sf-border); }
+    .act-btn { display: flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid var(--sf-border); border-radius: 4px; font-size: 11px; cursor: pointer; background: #fff; color: var(--sf-text); }
+    .act-btn:hover { background: #f0f7ff; border-color: var(--sf-blue); }
+    .act-drop { border-left: none; border-radius: 0 4px 4px 0; padding: 5px 7px; border: 1px solid var(--sf-border); background: #fff; cursor: pointer; color: var(--sf-label); font-size: 11px; }
+    .act-btn-grp { display: flex; }
+    .act-btn-grp .act-btn { border-radius: 4px 0 0 4px; border-right: none; }
+    .activity-filter-bar { font-size: 11px; color: var(--sf-label); padding: 6px 14px; border-bottom: 1px solid var(--sf-border); background: #fefefe; }
+    .activity-empty-body { text-align: center; padding: 20px 14px; color: var(--sf-label); font-size: 12px; }
+    .activity-info-bar { background: #f0f7ff; border: 1px solid #b8d4f0; border-radius: 6px; margin: 10px 14px; padding: 8px 10px; font-size: 11px; color: #0050a0; display: flex; gap: 6px; align-items: flex-start; }
+
+    /* KPI mini strip on right panel */
+    .kpi-mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+    .kpi-mini { background: #f8f8f8; border: 1px solid var(--sf-border); border-radius: 6px; padding: 10px; position: relative; overflow: hidden; }
+    .kpi-mini::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .kpi-mini.blue::before { background: var(--sf-blue); }
+    .kpi-mini.red::before  { background: var(--sf-red); }
+    .kpi-mini .km-label { font-size: 10px; color: var(--sf-label); text-transform: uppercase; letter-spacing: .3px; }
+    .kpi-mini .km-val   { font-size: 18px; font-weight: 800; margin: 2px 0; }
+    .kpi-mini .km-delta { font-size: 10px; font-weight: 600; }
+    .km-delta.pos { color: var(--sf-green); }
+    .km-delta.neg { color: var(--sf-red); }
+
+    /* ── Chat Header Buttons ─────────────────────────────────── */
+    .chat-header-btn {
+      background: rgba(255,255,255,.15); border: none; color: #fff;
+      width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+      font-size: 15px; display: flex; align-items: center; justify-content: center;
+      transition: background .15s; flex-shrink: 0; position: relative;
+    }
+    .chat-header-btn:hover { background: rgba(255,255,255,.3); }
+    .chat-header-btn .badge-count {
+      position: absolute; top: -3px; right: -3px; background: var(--adt-orange);
+      color: #fff; font-size: 9px; font-weight: 700; width: 15px; height: 15px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ── History Panel ────────────────────────────────────────── */
+    .history-panel {
+      position: absolute; inset: 0; background: #fff; z-index: 50;
+      display: flex; flex-direction: column;
+      transform: translateX(-100%); transition: transform .28s ease;
+    }
+    .history-panel.open { transform: translateX(0); }
+    .history-header {
+      background: linear-gradient(135deg, #0050a0 0%, #0070d2 100%);
+      padding: 14px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+    .history-header h3 { color: #fff; font-size: 14px; font-weight: 700; flex: 1; }
+    .history-search {
+      border: 1px solid var(--sf-border); border-radius: 20px;
+      padding: 7px 14px; font-size: 12px; outline: none;
+      margin: 10px 14px 4px; width: calc(100% - 28px); transition: border-color .15s;
+    }
+    .history-search:focus { border-color: var(--sf-blue); }
+    .history-list { flex: 1; overflow-y: auto; padding: 4px 10px 10px; }
+    .history-empty { text-align: center; padding: 48px 20px; color: var(--sf-label); font-size: 12px; }
+    .history-empty .he-icon { font-size: 36px; display: block; margin-bottom: 8px; }
+    .history-date-label {
+      font-size: 10px; font-weight: 700; color: var(--sf-label); text-transform: uppercase;
+      letter-spacing: .5px; padding: 10px 6px 4px;
+    }
+    .history-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px; border-radius: 8px; cursor: pointer;
+      border: 1.5px solid transparent; margin-bottom: 4px;
+      transition: all .15s; background: #fafafa;
+    }
+    .history-item:hover { background: #f0f7ff; border-color: #b8d4f0; }
+    .history-item.active-session { border-color: var(--sf-blue); background: #e8f4ff; }
+    .history-item-icon {
+      width: 34px; height: 34px; border-radius: 7px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .history-item-body { flex: 1; min-width: 0; }
+    .history-item-title { font-size: 12.5px; font-weight: 700; color: var(--sf-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-item-preview { font-size: 11px; color: var(--sf-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+    .history-item-meta { display: flex; gap: 5px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+    .history-item-time { font-size: 10px; color: #aaa; margin-left: auto; white-space: nowrap; flex-shrink: 0; }
+    .history-tag { font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 8px; }
+    .history-item-actions { display: flex; gap: 4px; flex-shrink: 0; padding-top: 2px; }
+    .history-action-btn {
+      width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--sf-border);
+      background: #fff; cursor: pointer; font-size: 11px; display: flex;
+      align-items: center; justify-content: center; color: var(--sf-label); transition: all .15s;
+    }
+    .history-action-btn:hover { background: #fde8e8; border-color: var(--sf-red); color: var(--sf-red); }
+
+    /* ════════════════════════════════════════════════════════════
+       OPPORTUNITIES LIST VIEW
+    ════════════════════════════════════════════════════════════ */
+    .opps-list-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 4px;
+    }
+    .opps-list-icon {
+      width: 34px; height: 34px; border-radius: 50%; background: #e87c1e;
+      display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0;
+    }
+    .opps-list-title {
+      font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 6px; flex: 1;
+    }
+    .opps-list-title .list-view-sel {
+      font-size: 13px; font-weight: 600; color: var(--sf-blue);
+      border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 3px;
+    }
+    .opps-pin-btn {
+      width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--sf-border);
+      background: #fff; cursor: pointer; font-size: 12px; color: var(--sf-label);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .opps-list-actions { display: flex; gap: 6px; }
+    .opps-list-meta { font-size: 11px; color: var(--sf-label); margin-bottom: 10px; }
+
+    .opps-list-toolbar {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 0;
+      padding: 8px 10px; background: var(--sf-card); border: 1px solid var(--sf-border);
+      border-radius: 6px 6px 0 0; border-bottom: none;
+    }
+    .opps-search-wrap {
+      flex: 1; max-width: 300px; position: relative;
+    }
+    .opps-search-wrap input {
+      width: 100%; border: 1px solid var(--sf-border); border-radius: 4px;
+      padding: 5px 10px 5px 28px; font-size: 12px; outline: none; background: #fff;
+    }
+    .opps-search-wrap input:focus { border-color: var(--sf-blue); }
+    .opps-search-wrap .search-ico {
+      position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+      font-size: 12px; color: var(--sf-label); pointer-events: none;
+    }
+    .opps-toolbar-spacer { flex: 1; }
+    .opps-tb-icon-btn {
+      width: 28px; height: 28px; border: 1px solid var(--sf-border); border-radius: 4px;
+      background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: var(--sf-label); transition: all .15s;
+    }
+    .opps-tb-icon-btn:hover { border-color: var(--sf-blue); color: var(--sf-blue); }
+    .opps-tb-sep { width: 1px; height: 20px; background: var(--sf-border); margin: 0 2px; }
+
+    /* Table */
+    .opps-list-table-wrap {
+      background: var(--sf-card); border: 1px solid var(--sf-border); border-radius: 0 0 6px 6px; overflow-x: auto;
+    }
+    .opps-list-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 900px; }
+    .opps-list-table thead tr { border-bottom: 1px solid var(--sf-border); background: #f8f8f8; }
+    .opps-list-table th {
+      text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 700;
+      color: var(--sf-text); white-space: nowrap; cursor: pointer; user-select: none;
+      border-right: 1px solid var(--sf-border);
+    }
+    .opps-list-table th:last-child { border-right: none; }
+    .opps-list-table th:hover { background: #eff0f0; }
+    .opps-list-table th .th-inner { display: flex; align-items: center; gap: 4px; }
+    .opps-list-table th .sort-arr { color: var(--sf-blue); font-size: 10px; }
+    .opps-list-table td {
+      padding: 8px 10px; border-bottom: 1px solid var(--sf-border);
+      border-right: 1px solid #f0f0f0; vertical-align: middle; white-space: nowrap;
+    }
+    .opps-list-table td:last-child { border-right: none; }
+    .opps-list-table tr:last-child td { border-bottom: none; }
+    .opps-list-table tbody tr:hover td { background: #f0f7ff; cursor: pointer; }
+    .opps-list-table .col-num { width: 30px; text-align: right; color: var(--sf-label); font-size: 11px; }
+    .opps-list-table .col-cb  { width: 28px; }
+    .opps-list-table .opp-name-link {
+      color: var(--sf-blue); font-weight: 500; text-decoration: none;
+      max-width: 240px; overflow: hidden; text-overflow: ellipsis; display: inline-block;
+    }
+    .opps-list-table .opp-name-link:hover { text-decoration: underline; }
+    .opps-list-table .acct-link { color: var(--sf-blue); }
+    .opps-list-table .acct-link:hover { text-decoration: underline; cursor: pointer; }
+    .stage-pill {
+      font-size: 10px; font-weight: 600; padding: 2px 9px; border-radius: 10px;
+      white-space: nowrap; display: inline-block;
+    }
+    .stage-pill.won      { background: #d4edda; color: #155724; }
+    .stage-pill.stage1   { background: #e8f4ff; color: #0050a0; }
+    .stage-pill.stage2   { background: #d4e5ff; color: #0050a0; }
+    .stage-pill.stage3   { background: #fff3cd; color: #856404; }
+    .stage-pill.stage4   { background: #f0e8ff; color: #6b28a0; }
+    .stage-pill.closedl  { background: #fde8e8; color: #ba0517; }
+    .opp-row-action {
+      width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--sf-border);
+      background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 11px; color: var(--sf-label);
+    }
+
+    /* ════════════════════════════════════════════════════════════
+       ACCOUNTS LIST VIEW (SF Table Style)
+    ════════════════════════════════════════════════════════════ */
+    .accts-list-hdr {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 4px;
+    }
+    .accts-list-icon {
+      width: 36px; height: 36px; border-radius: 8px; background: #4e74c4;
+      display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+    }
+    .accts-list-title-wrap {
+      font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 6px; flex: 1;
+    }
+    .accts-list-title-wrap .lv-sel {
+      font-size: 14px; font-weight: 600; color: var(--sf-text);
+      border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 3px;
+    }
+    .accts-list-actions { display: flex; gap: 6px; }
+    .accts-list-meta { font-size: 11px; color: var(--sf-label); margin-bottom: 10px; }
+    .accts-list-toolbar {
+      display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+      background: var(--sf-card); border: 1px solid var(--sf-border);
+      border-radius: 6px 6px 0 0; border-bottom: none; flex-wrap: wrap;
+    }
+    .accts-table-wrap {
+      background: var(--sf-card); border: 1px solid var(--sf-border);
+      border-radius: 0 0 6px 6px; overflow-x: auto;
+    }
+    .accts-list-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 900px; }
+    .accts-list-table thead tr { border-bottom: 1px solid var(--sf-border); background: #f8f8f8; }
+    .accts-list-table th {
+      text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 700;
+      color: var(--sf-text); white-space: nowrap; cursor: pointer; user-select: none;
+      border-right: 1px solid var(--sf-border);
+    }
+    .accts-list-table th:last-child { border-right: none; }
+    .accts-list-table th:hover { background: #eff0f0; }
+    .accts-list-table th .th-inner { display: flex; align-items: center; gap: 4px; }
+    .accts-list-table th .sort-arr { color: var(--sf-blue); font-size: 10px; }
+    .accts-list-table td {
+      padding: 8px 10px; border-bottom: 1px solid var(--sf-border);
+      border-right: 1px solid #f0f0f0; vertical-align: middle; white-space: nowrap;
+    }
+    .accts-list-table td:last-child { border-right: none; }
+    .accts-list-table tr:last-child td { border-bottom: none; }
+    .accts-list-table tbody tr:hover td { background: #f0f7ff; cursor: pointer; }
+    .accts-list-table .col-num { width: 30px; text-align: right; color: var(--sf-label); font-size: 11px; }
+    .accts-list-table .col-cb  { width: 28px; }
+    .acct-name-link { color: var(--sf-blue); font-weight: 500; max-width: 280px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: middle; }
+    .acct-name-link:hover { text-decoration: underline; }
+    .partner-check { color: #555; font-size: 13px; }
+    .partner-dash  { color: #bbb; font-size: 16px; border: 1.5px dashed #bbb; border-radius: 50%; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
+    .tier-badge { font-size: 10px; font-weight: 600; color: var(--sf-label); }
+    .acct-view-toggle-btn {
+      background: none; border: 1px solid var(--sf-border); border-radius: 4px;
+      padding: 4px 8px; cursor: pointer; font-size: 13px; color: var(--sf-label);
+      transition: all .15s;
+    }
+    .acct-view-toggle-btn.active, .acct-view-toggle-btn:hover {
+      border-color: var(--sf-blue); color: var(--sf-blue); background: #f0f7ff;
+    }
+
+    /* ── In-chat Account Picker ───────────────────────────────── */
+    .chat-picker-search {
+      width: 100%; border: 1.5px solid var(--sf-border); border-radius: 20px;
+      padding: 7px 14px; font-size: 12px; outline: none; margin-bottom: 8px;
+      transition: border-color .15s;
+    }
+    .chat-picker-search:focus { border-color: var(--sf-blue); }
+    .chat-account-picker {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 280px; overflow-y: auto;
+    }
+    .chat-account-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; background: #fff;
+      border: 1.5px solid var(--sf-border); border-radius: 8px;
+      cursor: pointer; transition: all .15s;
+    }
+    .chat-account-row:hover { border-color: var(--sf-blue); background: #f0f7ff; }
+    .chat-account-row.selected { border-color: var(--sf-green); background: #d4edda; pointer-events: none; }
+    .chat-account-av {
+      width: 32px; height: 32px; border-radius: 6px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .chat-account-name { font-size: 12.5px; font-weight: 700; }
+    .chat-account-meta { font-size: 10.5px; color: var(--sf-label); margin-top: 1px; }
+    .chat-account-arr { font-size: 12px; font-weight: 700; color: var(--sf-green); margin-left: auto; white-space: nowrap; }
+    .chat-account-health { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 10px; margin-left: 6px; white-space: nowrap; }
+    .no-results { font-size: 12px; color: var(--sf-label); text-align: center; padding: 16px; }
+  </style>
+</head>
+<body>
+
+<!-- ── Top Nav ──────────────────────────────────────────────────── -->
+<nav class="top-nav">
+  <div class="adt-logo" onclick="showView('accounts')">
+    <div class="adt-logo-icon">A</div>
+    <span class="adt-logo-text">Autodesk</span>
+  </div>
+  <div class="nav-divider"></div>
+  <span class="nav-app">Sales Intelligence</span>
+  <nav class="nav-links">
+    <a id="nav-opps" onclick="showView('opps-list')">Opportunities</a>
+    <a id="nav-accounts" class="active" onclick="showView('accounts')">Accounts</a>
+    <a onclick="showView('accounts')">Products</a>
+    <a onclick="showView('accounts')">Reports</a>
+  </nav>
+  <div class="nav-spacer"></div>
+  <input class="nav-search" placeholder="🔍  Search Salesforce…" />
+  <button class="agent-toggle-btn" onclick="toggleChat()">
+    <div class="dot"></div>
+    ✦ Sales Agent
+  </button>
+  <div class="nav-avatar">SS</div>
+</nav>
+
+<!-- ── Sub-nav ──────────────────────────────────────────────────── -->
+<div class="subnav" id="subnav">
+  <a id="crumb-root" onclick="showView('accounts')">Accounts</a>
+  <span class="sep" id="crumb2" style="display:none">›</span>
+  <span id="crumb-acct" style="display:none"></span>
+  <span class="sep" id="crumb3" style="display:none">›</span>
+  <span id="crumb-opp" style="display:none"></span>
+</div>
+
+<!-- ── Layout ───────────────────────────────────────────────────── -->
+<div class="layout">
+  <div class="main-content" id="mainContent">
+
+    <!-- ══════════════════════════════════════════════
+         VIEW 1: ACCOUNTS LIST
+    ══════════════════════════════════════════════ -->
+    <div class="view active" id="view-accounts">
+
+      <!-- Header -->
+      <div class="accts-list-hdr">
+        <div class="accts-list-icon">🏢</div>
+        <div class="accts-list-title-wrap">
+          <button class="lv-sel">Recently Viewed ▾</button>
+          <button class="opps-pin-btn" title="Pin">⊙</button>
+        </div>
+        <div class="accts-list-actions">
+          <button class="btn btn-primary btn-sm" onclick="openChat();triggerScenario('create')">New</button>
+          <button class="btn btn-outline btn-sm">Discover Companies</button>
+          <button class="btn btn-outline btn-sm">Add to My List</button>
+          <button class="btn btn-outline btn-sm">Intelligence View</button>
+          <button class="btn btn-outline btn-sm">Assign Label</button>
+        </div>
+      </div>
+      <div class="accts-list-meta" id="acctListMeta">6 items · Updated a few seconds ago</div>
+
+      <!-- Toolbar -->
+      <div class="accts-list-toolbar">
+        <div class="opps-search-wrap" style="max-width:260px">
+          <span class="search-ico">🔍</span>
+          <input id="acctSearchInput" placeholder="Search this list…" oninput="filterAccounts(this.value)" />
+        </div>
+        <div class="opps-toolbar-spacer"></div>
+        <button class="filter-chip active" style="font-size:11px;padding:4px 10px;" id="industryAll" onclick="filterByIndustry('all',this)">All</button>
+        <button class="filter-chip" style="font-size:11px;padding:4px 10px;" onclick="filterByIndustry('AEC',this)">AEC</button>
+        <button class="filter-chip" style="font-size:11px;padding:4px 10px;" onclick="filterByIndustry('Manufacturing',this)">Manufacturing</button>
+        <button class="filter-chip" style="font-size:11px;padding:4px 10px;" onclick="filterByIndustry('Defense',this)">Defense</button>
+        <div class="opps-tb-sep"></div>
+        <button class="opps-tb-icon-btn" title="Column settings">⚙</button>
+        <button class="acct-view-toggle-btn active" id="acctListToggle" title="List view" onclick="setAccountViewMode('list',this)">☰</button>
+        <button class="acct-view-toggle-btn" id="acctCardToggle" title="Card view" onclick="setAccountViewMode('card',this)">⊞</button>
+        <button class="opps-tb-icon-btn" title="Refresh">↺</button>
+        <button class="opps-tb-icon-btn" title="Sort">↑↓</button>
+        <button class="opps-tb-icon-btn" title="Edit">✎</button>
+        <button class="opps-tb-icon-btn" title="Filter">▼</button>
+      </div>
+
+      <!-- ── List Table (default) ──────────────── -->
+      <div id="acctListView" class="accts-table-wrap">
+        <table class="accts-list-table">
+          <thead>
+            <tr>
+              <th class="col-num"></th>
+              <th class="col-cb"><input type="checkbox" /></th>
+              <th onclick="sortAccountsList('name')">
+                <div class="th-inner">Account Name <span class="sort-arr">↕</span></div>
+              </th>
+              <th onclick="sortAccountsList('accountNum')">
+                <div class="th-inner">Acco… <span class="sort-arr">↕</span></div>
+              </th>
+              <th><div class="th-inner">P… <span class="sort-arr">↕</span></div></th>
+              <th><div class="th-inner">Parent A… <span class="sort-arr">↕</span></div></th>
+              <th onclick="sortAccountsList('tier')">
+                <div class="th-inner">A… <span class="sort-arr">↕</span></div>
+              </th>
+              <th><div class="th-inner">W… <span class="sort-arr">↕</span></div></th>
+              <th onclick="sortAccountsList('address')">
+                <div class="th-inner">Address1 <span class="sort-arr">↕</span></div>
+              </th>
+              <th onclick="sortAccountsList('state')">
+                <div class="th-inner">State… <span class="sort-arr">↕</span></div>
+              </th>
+              <th onclick="sortAccountsList('country')">
+                <div class="th-inner">Count… <span class="sort-arr">↕</span></div>
+              </th>
+              <th onclick="sortAccountsList('openOpps')">
+                <div class="th-inner"># <span class="sort-arr">↕</span></div>
+              </th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="acctListBody"></tbody>
+        </table>
+      </div>
+
+      <!-- ── Card Grid (hidden by default) ──────── -->
+      <div id="acctCardView" style="display:none">
+        <div class="accounts-grid" id="accountsGrid"></div>
+      </div>
+
+    </div><!-- /view-accounts -->
+
+    <!-- ══════════════════════════════════════════════
+         VIEW 1b: OPPORTUNITIES LIST
+    ══════════════════════════════════════════════ -->
+    <div class="view" id="view-opps-list">
+
+      <!-- Header -->
+      <div class="opps-list-header">
+        <div class="opps-list-icon">👑</div>
+        <div class="opps-list-title">
+          <span>Opportunities</span>
+          <button class="list-view-sel">Recently Viewed ▾</button>
+          <button class="opps-pin-btn" title="Pin">⊙</button>
+        </div>
+        <div class="opps-list-actions">
+          <button class="btn btn-primary btn-sm" onclick="openChat();triggerScenario('create')">New</button>
+          <button class="btn btn-outline btn-sm">Pipeline Inspection</button>
+          <button class="btn btn-outline btn-sm">Assign Label</button>
+        </div>
+      </div>
+      <div class="opps-list-meta" id="oppListMeta">Loading…</div>
+
+      <!-- Toolbar -->
+      <div class="opps-list-toolbar">
+        <div class="opps-search-wrap">
+          <span class="search-ico">🔍</span>
+          <input id="oppsSearchInput" placeholder="Search this list…" oninput="filterOppsList(this.value)" />
+        </div>
+        <div class="opps-toolbar-spacer"></div>
+        <!-- Filter chips -->
+        <button class="filter-chip active" style="font-size:11px;padding:4px 10px;" onclick="filterOppsByStage('all',this)">All</button>
+        <button class="filter-chip" style="font-size:11px;padding:4px 10px;" onclick="filterOppsByStage('Won',this)">Won</button>
+        <button class="filter-chip" style="font-size:11px;padding:4px 10px;" onclick="filterOppsByStage('Open',this)">Open</button>
+        <div class="opps-tb-sep"></div>
+        <button class="opps-tb-icon-btn" title="Column settings">⚙</button>
+        <button class="opps-tb-icon-btn" title="Table view">⊞</button>
+        <button class="opps-tb-icon-btn" title="Refresh">↺</button>
+        <button class="opps-tb-icon-btn" title="Sort">↑↓</button>
+        <button class="opps-tb-icon-btn" title="Edit">✎</button>
+        <button class="opps-tb-icon-btn" title="Filter">▼</button>
+      </div>
+
+      <!-- Table -->
+      <div class="opps-list-table-wrap">
+        <table class="opps-list-table">
+          <thead>
+            <tr>
+              <th class="col-num"></th>
+              <th class="col-cb"><input type="checkbox" /></th>
+              <th onclick="sortOppsList('name')">
+                <div class="th-inner">Opportunity Name <span class="sort-arr">↕</span></div>
+              </th>
+              <th onclick="sortOppsList('oppNum')">
+                <div class="th-inner">O… <span class="sort-arr">↕</span></div>
+              </th>
+              <th onclick="sortOppsList('accountName')">
+                <div class="th-inner">Account Name <span class="sort-arr">↕</span></div>
+              </th>
+              <th onclick="sortOppsList('closeDate')">
+                <div class="th-inner">Proj… <span class="sort-arr">↕</span></div>
+              </th>
+              <th onclick="sortOppsList('stage')">
+                <div class="th-inner">Stage <span class="sort-arr">↕</span></div>
+              </th>
+              <th onclick="sortOppsList('created')">
+                <div class="th-inner">Creat… <span class="sort-arr">↕</span></div>
+              </th>
+              <th><div class="th-inner">D… <span class="sort-arr">↕</span></div></th>
+              <th><div class="th-inner">R… <span class="sort-arr">↕</span></div></th>
+              <th><div class="th-inner">Partner Acco… <span class="sort-arr">↕</span></div></th>
+              <th onclick="sortOppsList('owner')">
+                <div class="th-inner">Owner Full Name <span class="sort-arr">↕</span></div>
+              </th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="oppsListBody"></tbody>
+        </table>
+      </div>
+    </div><!-- /view-opps-list -->
+
+    <!-- ══════════════════════════════════════════════
+         VIEW 2: ACCOUNT DETAIL
+    ══════════════════════════════════════════════ -->
+    <div class="view" id="view-account-detail">
+      <div class="acct-detail-header" id="acctDetailHeader"></div>
+      <div class="acct-grid">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="card-header"><span>📋</span> Account Information</div>
+            <div class="card-body"><div class="field-grid" id="acctFields"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span>💼</span> Open Opportunities</div>
+            <div class="card-body" style="padding:0">
+              <table class="opps-table" id="acctOppsTable">
+                <thead><tr><th>Name</th><th>Stage</th><th>Amount</th><th>Close Date</th></tr></thead>
+                <tbody id="acctOppsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="card-header"><span>👥</span> Key Contacts</div>
+            <div class="card-body"><div class="contacts-list" id="acctContacts"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span>📅</span> Recent Activity</div>
+            <div class="card-body" style="padding:6px 16px"><div class="activity-list" id="acctActivity"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         VIEW 3: OPPORTUNITY
+    ══════════════════════════════════════════════ -->
+    <div class="view" id="view-opportunity">
+
+      <!-- ── Record Header ───────────────────────────── -->
+      <div class="opp-rec-hdr">
+        <div class="opp-rec-icon">👑</div>
+        <div class="opp-rec-body">
+          <div class="opp-rec-type">Opportunity</div>
+          <h1 class="opp-rec-title" id="oppTitle">No Opportunity Selected</h1>
+          <div class="opp-hdr-fields">
+            <div class="opp-hdr-field">
+              <label>Account Name</label>
+              <div class="hval link empty" id="fAccountHdr">—</div>
+            </div>
+            <div class="opp-hdr-field">
+              <label>Total Net Amount</label>
+              <div class="hval empty" id="fAmountHdr">—</div>
+            </div>
+            <div class="opp-hdr-field">
+              <label>Primary Contact</label>
+              <div class="hval link empty" id="fPrimaryContact">—</div>
+            </div>
+            <div class="opp-hdr-field">
+              <label>Account ACV at Risk (USD)</label>
+              <div class="hval empty" id="fAcvRisk">—</div>
+            </div>
+            <div class="opp-hdr-field">
+              <label>Estimated Units</label>
+              <div class="hval empty" id="fEstUnits">—</div>
+            </div>
+            <div class="opp-hdr-field">
+              <label>Opportunity Owner</label>
+              <div class="hval link empty" id="fOwnerHdr">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="opp-rec-actions">
+          <button class="btn btn-outline btn-sm">+ Follow</button>
+          <button class="btn btn-outline btn-sm">Discount Approval Request</button>
+          <button class="btn btn-outline btn-sm">Clone</button>
+          <button class="btn btn-outline btn-sm">Create Escalation</button>
+          <button class="btn btn-outline btn-sm">Feedback</button>
+          <button class="btn btn-agent btn-sm" onclick="openChat()">✦ Agent</button>
+        </div>
+      </div>
+      <!-- hidden legacy id for JS compatibility -->
+      <div id="oppBadges" style="display:none"></div>
+
+      <!-- ── Chevron Stage Bar ─────────────────────── -->
+      <div class="opp-stage-wrap">
+        <div class="opp-stage-back">‹</div>
+        <div class="opp-stage-steps">
+          <div class="opp-stage-step" id="s1"><span class="opp-stage-chk">✓</span>Qualification</div>
+          <div class="opp-stage-step" id="s2"><span class="opp-stage-chk">✓</span>Discovery</div>
+          <div class="opp-stage-step" id="s3"><span class="opp-stage-chk">✓</span>Solution</div>
+          <div class="opp-stage-step" id="s4"><span class="opp-stage-chk">✓</span>Proposal</div>
+          <div class="opp-stage-step" id="s5"><span class="opp-stage-chk">✓</span>Negotiation</div>
+          <div class="opp-stage-step" id="s6"><span class="opp-stage-chk">✓</span>Won</div>
+        </div>
+        <button class="btn btn-primary btn-sm opp-change-stage-btn" id="changeStageBtn" style="display:none" onclick="triggerScenario('stage')">Change Closed Stage</button>
+      </div>
+
+      <!-- ── Tabs ─────────────────────────────────── -->
+      <div class="opp-tab-bar">
+        <div class="opp-tab active" onclick="setOppTab(this,'overview')">Overview</div>
+        <div class="opp-tab" onclick="setOppTab(this,'qualification')">Qualification</div>
+        <div class="opp-tab" onclick="setOppTab(this,'related')">Related</div>
+        <div class="opp-tab" onclick="setOppTab(this,'details')">Details</div>
+        <div class="opp-tab" onclick="setOppTab(this,'tools')">Tools</div>
+      </div>
+
+      <!-- ── Two-Column Content ─────────────────── -->
+      <div class="opp-two-col">
+
+        <!-- LEFT: Sections ──────────────────────── -->
+        <div class="opp-left-col">
+
+          <!-- General -->
+          <div class="sf-section">
+            <div class="sf-section-hdr" onclick="toggleSfSection(this)">
+              <span class="sf-chev">▼</span> General
+            </div>
+            <div class="sf-section-body">
+              <div class="sf-field-2col">
+
+                <div class="sf-field">
+                  <label>Opportunity Number</label>
+                  <div class="value empty" id="fOppNum">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+                <div class="sf-field">
+                  <label>Primary Seller Role <i class="info-i">ℹ</i></label>
+                  <div class="value empty" id="fSellerRole">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+
+                <div class="sf-field">
+                  <label>Opportunity Name</label>
+                  <div class="value empty" id="fOppName">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+                <div class="sf-field">
+                  <label>Projected Close Date <i class="info-i">ℹ</i></label>
+                  <div class="value empty" id="fClose">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+
+                <div class="sf-field">
+                  <label>Account Name</label>
+                  <div class="value link empty" id="fAccount">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+                <div class="sf-field">
+                  <label>Fulfillment Category <i class="info-i">ℹ</i></label>
+                  <div class="value empty" id="fFulfill">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+
+                <div class="sf-field">
+                  <label>Partner Account</label>
+                  <div class="value empty">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+                <div class="sf-field">
+                  <label>Forecast Category <i class="info-i">ℹ</i></label>
+                  <div class="value empty" id="fForecast">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+
+                <div class="sf-field">
+                  <label>Close Reason <i class="info-i">ℹ</i></label>
+                  <div class="value empty" id="fCloseReason">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+                <div class="sf-field">
+                  <label>Total Net Amount <i class="info-i">ℹ</i></label>
+                  <div class="value empty" id="fAmount">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+
+                <div class="sf-field">
+                  <label>Close Sub Reason</label>
+                  <div class="value empty" id="fCloseSubReason">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+                <div class="sf-field">
+                  <label>Discount Approval Status</label>
+                  <div class="value empty" id="fDiscountStatus">—</div>
+                </div>
+
+                <div class="sf-field">
+                  <label>Days Since Last Activity</label>
+                  <div class="value empty" id="fDaysActivity">—</div>
+                </div>
+                <div class="sf-field">
+                  <label>Opportunity Tags</label>
+                  <div class="value empty" id="fOppTags">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+
+                <div class="sf-field">
+                  <label>Total Seats</label>
+                  <div class="value empty" id="fTotalSeats">—</div>
+                </div>
+                <div class="sf-field">
+                  <label>Stage</label>
+                  <div class="value empty" id="fStage">—</div>
+                </div>
+
+                <div class="sf-field">
+                  <label>Next Step <i class="info-i">ℹ</i></label>
+                  <div class="value empty" id="fNextStep">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+                <div class="sf-field">
+                  <label>Opportunity Owner</label>
+                  <div class="value link empty" id="fOwner">—</div>
+                </div>
+
+                <div class="sf-field" style="grid-column:1/-1">
+                  <label>Description</label>
+                  <div class="value empty" id="fDescription">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+
+              </div>
+            </div>
+          </div><!-- /General -->
+
+          <!-- ACV -->
+          <div class="sf-section">
+            <div class="sf-section-hdr" onclick="toggleSfSection(this)">
+              <span class="sf-chev">▼</span> ACV
+            </div>
+            <div class="sf-section-body">
+              <div class="sf-field-2col">
+                <div class="sf-field">
+                  <label>ACV <i class="info-i">ℹ</i></label>
+                  <div class="value empty" id="fACV">—</div>
+                </div>
+                <div class="sf-field">
+                  <label>ACV at Risk</label>
+                  <div class="value empty" id="fACVRisk">—</div>
+                </div>
+              </div>
+            </div>
+          </div><!-- /ACV -->
+
+          <!-- Order -->
+          <div class="sf-section">
+            <div class="sf-section-hdr" onclick="toggleSfSection(this)">
+              <span class="sf-chev">▼</span> Order
+            </div>
+            <div class="sf-section-body">
+              <div class="sf-field-2col">
+                <div class="sf-field">
+                  <label>ECC Order Number <i class="info-i">ℹ</i></label>
+                  <div class="value empty" id="fECCOrder">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+                <div class="sf-field">
+                  <label>ECC Order Amount</label>
+                  <div class="value empty" id="fECCAmount">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+                <div class="sf-field">
+                  <label>PO#</label>
+                  <div class="value empty" id="fPO">—</div>
+                  <span class="sf-edit-ico">✎</span>
+                </div>
+                <div class="sf-field">
+                  <label>ECC Order Date <i class="info-i">ℹ</i></label>
+                  <div class="value empty" id="fECCDate">—</div>
+                </div>
+              </div>
+            </div>
+          </div><!-- /Order -->
+
+          <!-- Products -->
+          <div class="sf-section">
+            <div class="prod-sec-hdr">
+              <strong>Products (<span id="prodCount">0</span>)</strong>
+              <button class="btn btn-outline btn-sm" onclick="triggerScenario('products')">Add Products</button>
+              <button class="btn btn-outline btn-sm">Edit Products</button>
+            </div>
+            <div class="prod-sec-meta" id="prodMeta">0 items · Sorted by Sort Order</div>
+            <table class="prod-table-sf">
+              <thead>
+                <tr>
+                  <th class="prod-num">#</th>
+                  <th>Product <span class="sort-ico">↕</span></th>
+                  <th>Renewal Type <span class="sort-ico">↕</span></th>
+                  <th>Line Item Type <span class="sort-ico">↕</span></th>
+                  <th>Product Type <span class="sort-ico">↕</span></th>
+                  <th>Term <span class="sort-ico">↕</span></th>
+                  <th>Estimated Units <span class="sort-ico">↕</span></th>
+                  <th>Subscription ID <span class="sort-ico">↕</span></th>
+                  <th>OLI Status <span class="sort-ico">↓</span></th>
+                </tr>
+              </thead>
+              <tbody id="prodBody">
+                <tr><td colspan="9" class="empty-products"><span class="empty-icon">📦</span>No products added yet</td></tr>
+              </tbody>
+            </table>
+            <!-- hidden legacy field kept for JS -->
+            <div id="fProducts" style="display:none">0 products</div>
+          </div><!-- /Products -->
+
+        </div><!-- /opp-left-col -->
+
+        <!-- RIGHT: Sidebar ──────────────────────── -->
+        <div class="opp-right-col">
+
+          <!-- Agent KPI -->
+          <div class="sf-section">
+            <div class="sf-section-hdr" onclick="toggleSfSection(this)" style="border-bottom:none">
+              <span class="sf-chev">▼</span> ✦ Agent Performance
+            </div>
+            <div class="sf-section-body" style="padding:0">
+              <div class="kpi-mini-grid">
+                <div class="kpi-mini blue">
+                  <div class="km-label">Creation Time</div>
+                  <div class="km-val" id="kpiTime">4m 52s</div>
+                  <div class="km-delta neg" id="kpiTimeDelta">Target: &lt;30s</div>
+                </div>
+                <div class="kpi-mini red">
+                  <div class="km-label">Products</div>
+                  <div class="km-val" id="kpiProds">0</div>
+                  <div class="km-delta neg">+35% target</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clari -->
+          <div class="clari-widget">
+            <div class="clari-hdr">
+              <div class="clari-logo">C</div>
+              <span class="clari-hdr-title">Clari</span>
+              <button class="clari-small-btn">Inspect Opportunities</button>
+              <button class="clari-small-btn">Copilot Calls</button>
+            </div>
+            <div class="sales-eng-body">
+              <div class="sales-eng-hdr-row">
+                Sales Engagements <span style="font-size:11px;color:var(--sf-label);margin-left:4px">ℹ</span>
+                <span style="margin-left:auto;cursor:pointer;color:var(--sf-label);font-size:13px">↺</span>
+              </div>
+              <div id="salesEngBody">
+                <div style="font-size:12px;color:var(--sf-label);text-align:center;padding:10px 0;">
+                  Create an opportunity to see engagement data
+                </div>
+              </div>
+            </div>
+            <div class="cadence-section">
+              <div class="cadence-hdr">
+                Cadences
+                <span class="cadence-plus">+</span>
+              </div>
+              <div style="font-size:12px;color:var(--sf-label);text-align:center;padding:4px 0 8px;">
+                This record is not in any cadences.
+              </div>
+              <button class="add-cadence-btn">Add to Cadence</button>
+            </div>
+          </div>
+
+          <!-- Next Best Actions -->
+          <div class="sf-section nba-card">
+            <div class="sf-section-hdr" onclick="toggleSfSection(this)">
+              <span class="sf-chev">▼</span> ⚡ Next Best Actions
+              <span style="margin-left:auto;font-size:10px;color:#aaa;font-weight:400;">AI-Powered</span>
+            </div>
+            <div class="sf-section-body" id="nbaBody" style="padding:10px 14px;">
+              <div style="text-align:center;padding:14px;color:#bbb;font-size:12px;">
+                <div style="font-size:24px;margin-bottom:6px;">🤖</div>
+                Create an opportunity to see<br/>AI-powered recommendations
+              </div>
+            </div>
+          </div>
+
+          <!-- Activity -->
+          <div class="activity-widget">
+            <div class="activity-top">
+              <strong>↓ Activity</strong>
+              <div class="activity-top-links">
+                <span>Refresh</span>
+                <span>·</span>
+                <span>Expand All</span>
+                <span>·</span>
+                <span>View All</span>
+              </div>
+            </div>
+            <div class="activity-btns">
+              <div class="act-btn-grp">
+                <button class="act-btn">📝 New Task</button>
+                <button class="act-drop">▾</button>
+              </div>
+              <div class="act-btn-grp">
+                <button class="act-btn">📞 Log a Call</button>
+                <button class="act-drop">▾</button>
+              </div>
+              <div class="act-btn-grp">
+                <button class="act-btn">📅 New Event</button>
+                <button class="act-drop">▾</button>
+              </div>
+              <div class="act-btn-grp">
+                <button class="act-btn">✉️ Email</button>
+                <button class="act-drop">▾</button>
+              </div>
+            </div>
+            <div class="activity-filter-bar">
+              Filters: Within 2 months · All activities · Logged calls, Email, Events, List email, Tasks, LinkedIn, and Web
+            </div>
+            <div style="font-size:11px;font-weight:600;color:var(--sf-label);padding:10px 14px 4px;">↓ Upcoming &amp; Overdue</div>
+            <div class="activity-empty-body">
+              <div style="font-size:22px;margin-bottom:6px;">📋</div>
+              No activities to show.<br/>
+              <span style="font-size:11px;">Get started by sending an email,<br/>scheduling a task, and more.</span>
+            </div>
+            <div class="activity-info-bar">
+              ℹ️ To change what's shown, try changing your filters.
+            </div>
+            <div style="text-align:center;padding:10px;">
+              <button class="btn btn-primary btn-sm">Show All Activities</button>
+            </div>
+          </div>
+
+        </div><!-- /opp-right-col -->
+      </div><!-- /opp-two-col -->
+    </div><!-- /view-opportunity -->
+
+  </div><!-- /main-content -->
+
+  <!-- ══════════════════════════════════════════════
+       CHAT PANEL
+  ══════════════════════════════════════════════ -->
+  <div class="chat-panel" id="chatPanel">
+
+    <!-- History panel (slides in from left) -->
+    <div class="history-panel" id="historyPanel">
+      <div class="history-header">
+        <h3>Chat History</h3>
+        <button class="chat-header-btn" onclick="clearAllHistory()" title="Clear all history" style="font-size:13px">🗑</button>
+        <button class="chat-header-btn" onclick="closeHistory()" title="Close" style="font-weight:700">✕</button>
+      </div>
+      <input class="history-search" id="historySearch" placeholder="🔍 Search conversations…" oninput="renderHistory(this.value)" />
+      <div class="history-list" id="historyList"></div>
+    </div>
+
+    <div class="chat-header">
+      <div class="chat-avatar">✦</div>
+      <div class="chat-header-text">
+        <h3>Autodesk Sales Agent</h3>
+        <p id="chatSubtitle">Powered by Generative AI · Salesforce</p>
+      </div>
+      <div class="chat-status"></div>
+      <!-- History button -->
+      <button class="chat-header-btn" onclick="openHistory()" title="Chat history" id="historyBtn">
+        🕐
+        <span class="badge-count" id="historyBadge" style="display:none"></span>
+      </button>
+      <!-- New Chat button -->
+      <button class="chat-header-btn" onclick="startNewChat()" title="New chat" style="font-size:17px">✎</button>
+      <button class="chat-close" onclick="toggleChat()" title="Close">✕</button>
+    </div>
+    <div class="chat-context-bar" id="chatContextBar" style="display:none">
+      <div class="ctx-dot"></div>
+      <span id="chatContextText"></span>
+    </div>
+    <div class="scenario-tabs" id="scenarioTabs">
+      <div class="scenario-tab active" onclick="setScenario('welcome',this)">Welcome</div>
+      <div class="scenario-tab" onclick="setScenario('create',this)">① Create Opp</div>
+      <div class="scenario-tab" onclick="setScenario('products',this)">② Add Products</div>
+      <div class="scenario-tab" onclick="setScenario('stage',this)">③ Stage Move</div>
+      <div class="scenario-tab" onclick="setScenario('nba',this)">④ Next Actions</div>
+      <div class="scenario-tab" onclick="setScenario('guidance',this)">⑤ Guidance</div>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-area">
+      <div class="quick-prompts" id="quickPrompts"></div>
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chatInput" rows="1" placeholder="Ask me anything…" onkeydown="handleKey(event)"></textarea>
+        <button class="chat-send" onclick="handleSend()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   DATA — ACCOUNTS
+═══════════════════════════════════════════ */
+const ACCOUNTS = [
+  {
+    id: 'das',
+    name: 'Dassault Systèmes',
+    industry: 'Manufacturing',
+    type: 'Enterprise',
+    region: 'EMEA',
+    hq: 'Vélizy-Villacoublay, France',
+    employees: '22,000+',
+    arr: '$4.2M',
+    arrRaw: 4200000,
+    renewal: 'Jun 2026',
+    health: 'Healthy',
+    healthColor: '#2e844a',
+    color: '#0050a0',
+    emoji: '🏭',
+    segments: ['CAD/CAM', '3D Design', 'PLM'],
+    website: 'www.3ds.com',
+    contacts: [
+      { name: 'Jean-Pierre Morel', role: 'VP Engineering', color: '#0070d2', initials: 'JM', email: 'jp.morel@3ds.com' },
+      { name: 'Claire Dupont',     role: 'IT Director',   color: '#6b28a0', initials: 'CD', email: 'c.dupont@3ds.com' },
+      { name: 'Antoine Lefèvre',   role: 'Procurement',   color: '#2e844a', initials: 'AL', email: 'a.lefevre@3ds.com' },
+    ],
+    openOpps: [
+      { name: 'Dassault_Direct_Jan26', stage: 'Stage 3', amount: '$320K', close: 'Mar 28, 2026' },
+      { name: 'Dassault_Renewal_Q2',   stage: 'Stage 1', amount: '$1.1M', close: 'Jun 10, 2026' },
+    ],
+    activity: [
+      { text: 'Discovery call completed with VP Engineering', time: '2d ago', color: '#0070d2' },
+      { text: 'Quote Q-2026-0312 sent to procurement', time: '5d ago', color: '#2e844a' },
+      { text: 'Product demo: AutoCAD LT 2026 + Revit AEC', time: '1w ago', color: '#e87c1e' },
+      { text: 'Account renewed – AutoCAD Fleet License', time: '2w ago', color: '#2e844a' },
+    ],
+    products: [
+      { name: 'AutoCAD LT 2026', sku: 'ACLT-2026', term: 'Annual', qty: 2, price: '$2,400' },
+      { name: 'Revit 2026 – AEC Collection', sku: 'REV-AEC-26', term: '3-Year', qty: 5, price: '$18,750' },
+      { name: 'Fusion 360 – Mfg Extension', sku: 'F360-MFG', term: 'Monthly', qty: 1, price: '$295' },
+    ],
+    stats: { openOpps: 2, arr: '$4.2M', products: 8 },
+  },
+  {
+    id: 'lmco',
+    name: 'Lockheed Martin',
+    industry: 'Defense',
+    type: 'Strategic',
+    region: 'Americas',
+    hq: 'Bethesda, MD, USA',
+    employees: '116,000+',
+    arr: '$8.7M',
+    arrRaw: 8700000,
+    renewal: 'Sep 2026',
+    health: 'At Risk',
+    healthColor: '#ba0517',
+    color: '#c0392b',
+    emoji: '✈️',
+    segments: ['Aerospace', 'Defense', 'MBD'],
+    website: 'www.lockheedmartin.com',
+    contacts: [
+      { name: 'Sarah Chen',       role: 'Chief Procurement Officer', color: '#0070d2', initials: 'SC', email: 's.chen@lmco.com' },
+      { name: 'Col. James Webb',  role: 'Program Director',          color: '#c0392b', initials: 'JW', email: 'j.webb@lmco.com' },
+      { name: 'Monica Patel',     role: 'IT Contract Mgr',           color: '#2e844a', initials: 'MP', email: 'm.patel@lmco.com' },
+    ],
+    openOpps: [
+      { name: 'LMCO_CAD_Fleet_2026',  stage: 'Stage 4', amount: '$2.1M', close: 'Apr 15, 2026' },
+      { name: 'LMCO_Simulation_Ext',  stage: 'Stage 2', amount: '$640K', close: 'Jul 30, 2026' },
+      { name: 'LMCO_MBD_Renewal_Q3',  stage: 'Stage 1', amount: '$5.9M', close: 'Sep 01, 2026' },
+    ],
+    activity: [
+      { text: 'Contract review escalated to Legal', time: '1d ago', color: '#ba0517' },
+      { text: 'Executive briefing scheduled – Apr 2', time: '3d ago', color: '#e87c1e' },
+      { text: 'Security compliance check completed', time: '1w ago', color: '#2e844a' },
+      { text: 'Renewal risk flagged – budget freeze', time: '2w ago', color: '#ba0517' },
+    ],
+    products: [
+      { name: 'AutoCAD Mechanical 2026', sku: 'ACM-2026', term: 'Annual', qty: 10, price: '$12,000' },
+      { name: 'Inventor Professional', sku: 'INV-PRO', term: '3-Year', qty: 8, price: '$28,500' },
+    ],
+    stats: { openOpps: 3, arr: '$8.7M', products: 12 },
+  },
+  {
+    id: 'turner',
+    name: 'Turner Construction',
+    industry: 'AEC',
+    type: 'Commercial',
+    region: 'Americas',
+    hq: 'New York, NY, USA',
+    employees: '10,000+',
+    arr: '$1.8M',
+    arrRaw: 1800000,
+    renewal: 'Aug 2026',
+    health: 'Healthy',
+    healthColor: '#2e844a',
+    color: '#e87c1e',
+    emoji: '🏗️',
+    segments: ['Construction', 'BIM', 'Civil'],
+    website: 'www.turnerconstruction.com',
+    contacts: [
+      { name: 'Mike Rodriguez',  role: 'Director of Innovation', color: '#e87c1e', initials: 'MR', email: 'm.rodriguez@tcco.com' },
+      { name: 'Priya Sharma',    role: 'BIM Manager',            color: '#0070d2', initials: 'PS', email: 'p.sharma@tcco.com' },
+    ],
+    openOpps: [
+      { name: 'Turner_BIM_Expansion_Q2', stage: 'Stage 2', amount: '$480K', close: 'May 20, 2026' },
+    ],
+    activity: [
+      { text: 'BIM360 pilot extended to 50 seats', time: '3d ago', color: '#2e844a' },
+      { text: 'Requested civil 3D training package', time: '1w ago', color: '#0070d2' },
+      { text: 'Annual business review completed', time: '3w ago', color: '#e87c1e' },
+    ],
+    products: [
+      { name: 'Revit LT 2026', sku: 'RVTLT-26', term: 'Annual', qty: 25, price: '$11,750' },
+      { name: 'Civil 3D 2026', sku: 'C3D-2026', term: 'Annual', qty: 5, price: '$8,400' },
+    ],
+    stats: { openOpps: 1, arr: '$1.8M', products: 5 },
+  },
+  {
+    id: 'gensler',
+    name: 'Gensler',
+    industry: 'AEC',
+    type: 'Commercial',
+    region: 'Americas',
+    hq: 'San Francisco, CA, USA',
+    employees: '6,000+',
+    arr: '$2.4M',
+    arrRaw: 2400000,
+    renewal: 'Nov 2026',
+    health: 'Healthy',
+    healthColor: '#2e844a',
+    color: '#27ae60',
+    emoji: '🏛️',
+    segments: ['Architecture', 'Interior Design', 'BIM'],
+    website: 'www.gensler.com',
+    contacts: [
+      { name: 'Amanda Lee',    role: 'Technology Director', color: '#27ae60', initials: 'AL', email: 'a.lee@gensler.com' },
+      { name: 'David Nguyen', role: 'Design Principal',     color: '#0070d2', initials: 'DN', email: 'd.nguyen@gensler.com' },
+    ],
+    openOpps: [
+      { name: 'Gensler_Arch_Fleet_2026', stage: 'Stage 3', amount: '$730K', close: 'Jun 15, 2026' },
+      { name: 'Gensler_Viz_Upgrade',     stage: 'Stage 1', amount: '$95K',  close: 'Aug 01, 2026' },
+    ],
+    activity: [
+      { text: 'Revit Architecture training completed', time: '4d ago', color: '#27ae60' },
+      { text: 'Design review: 3ds Max + V-Ray bundle', time: '1w ago', color: '#0070d2' },
+      { text: 'Expanded Revit license: +30 seats', time: '2w ago', color: '#2e844a' },
+    ],
+    products: [
+      { name: 'Architecture Collection 2026', sku: 'ARC-COL-26', term: '3-Year', qty: 40, price: '$65,000' },
+      { name: '3ds Max + V-Ray Bundle', sku: '3DM-VRY', term: 'Annual', qty: 10, price: '$18,500' },
+    ],
+    stats: { openOpps: 2, arr: '$2.4M', products: 6 },
+  },
+  {
+    id: 'tesla',
+    name: 'Tesla Engineering',
+    industry: 'Manufacturing',
+    type: 'Strategic',
+    region: 'Americas',
+    hq: 'Austin, TX, USA',
+    employees: '127,000+',
+    arr: '$5.1M',
+    arrRaw: 5100000,
+    renewal: 'Dec 2026',
+    health: 'Expanding',
+    healthColor: '#0070d2',
+    color: '#e74c3c',
+    emoji: '⚡',
+    segments: ['EV', 'Manufacturing', 'Simulation'],
+    website: 'www.tesla.com',
+    contacts: [
+      { name: 'David Park',    role: 'VP Manufacturing Eng',  color: '#e74c3c', initials: 'DP', email: 'd.park@tesla.com' },
+      { name: 'Emma Fischer',  role: 'CAD/PLM Lead',          color: '#0070d2', initials: 'EF', email: 'e.fischer@tesla.com' },
+      { name: 'Ryan Torres',   role: 'IT Procurement',        color: '#27ae60', initials: 'RT', email: 'r.torres@tesla.com' },
+    ],
+    openOpps: [
+      { name: 'Tesla_Fusion360_Expansion', stage: 'Stage 4', amount: '$1.4M', close: 'Apr 30, 2026' },
+      { name: 'Tesla_Sim_CFD_New',         stage: 'Stage 2', amount: '$290K', close: 'Jul 15, 2026' },
+    ],
+    activity: [
+      { text: 'Fusion 360 Simulation POC – approved', time: '2d ago', color: '#2e844a' },
+      { text: 'Exec sponsor meeting – Austin HQ', time: '1w ago', color: '#0070d2' },
+      { text: 'Added 200 Inventor seats to contract', time: '2w ago', color: '#2e844a' },
+    ],
+    products: [
+      { name: 'Fusion 360 – Enterprise', sku: 'F360-ENT', term: '3-Year', qty: 50, price: '$85,000' },
+      { name: 'Inventor Professional', sku: 'INV-PRO', term: 'Annual', qty: 25, price: '$32,500' },
+      { name: 'CFD Simulation Suite', sku: 'CFD-SIM', term: 'Annual', qty: 5, price: '$22,000' },
+    ],
+    stats: { openOpps: 2, arr: '$5.1M', products: 9 },
+  },
+  {
+    id: 'jacobs',
+    name: 'Jacobs Engineering',
+    industry: 'AEC',
+    type: 'Commercial',
+    region: 'Americas',
+    hq: 'Dallas, TX, USA',
+    employees: '55,000+',
+    arr: '$3.3M',
+    arrRaw: 3300000,
+    renewal: 'Oct 2026',
+    health: 'Healthy',
+    healthColor: '#2e844a',
+    color: '#8e44ad',
+    emoji: '⚙️',
+    segments: ['Engineering', 'Infrastructure', 'Water'],
+    website: 'www.jacobs.com',
+    contacts: [
+      { name: 'Rachel Thompson', role: 'Digital Delivery Lead', color: '#8e44ad', initials: 'RT', email: 'r.thompson@jacobs.com' },
+      { name: 'Tom Hughes',      role: 'CAD Manager',           color: '#0070d2', initials: 'TH', email: 't.hughes@jacobs.com' },
+    ],
+    openOpps: [
+      { name: 'Jacobs_Civil3D_Renewal',  stage: 'Stage 3', amount: '$840K', close: 'May 31, 2026' },
+      { name: 'Jacobs_BIM360_New',       stage: 'Stage 1', amount: '$120K', close: 'Sep 15, 2026' },
+    ],
+    activity: [
+      { text: 'Civil 3D renewal proposal submitted', time: '3d ago', color: '#8e44ad' },
+      { text: 'Infra POC: Infrastructure Collection', time: '1w ago', color: '#0070d2' },
+      { text: 'Multi-office BIM standardization kick-off', time: '2w ago', color: '#2e844a' },
+    ],
+    products: [
+      { name: 'Civil 3D 2026', sku: 'C3D-2026', term: 'Annual', qty: 30, price: '$50,400' },
+      { name: 'InfraWorks 2026', sku: 'IFW-2026', term: '3-Year', qty: 10, price: '$24,000' },
+    ],
+    stats: { openOpps: 2, arr: '$3.3M', products: 7 },
+  },
+];
+
+/* ═══════════════════════════════════════════
+   OPPORTUNITIES LIST DATA
+═══════════════════════════════════════════ */
+const OPPORTUNITIES = [
+  { id:'opp-das1',   name:'Dassault_Direct_Mar26',              oppNum:'A-79234156', accountId:'das',     accountName:'Dassault Systèmes',       closeDate:'3/28/2026',  stage:'Stage 3', created:'1/15/2026',  deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Saloni Singh' },
+  { id:'opp-das2',   name:'Dassault_Renewal_Q2_2026',           oppNum:'A-63891204', accountId:'das',     accountName:'Dassault Systèmes',       closeDate:'6/10/2026',  stage:'Stage 1', created:'2/1/2026',   deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Saloni Singh' },
+  { id:'opp-das-w1', name:'Dassault_Direct_Jan26',              oppNum:'A-79881527', accountId:'das',     accountName:'Dassault Systèmes',       closeDate:'3/11/2026',  stage:'Won',     created:'3/11/2026',  deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Devin Lairsey' },
+  { id:'opp-lmco1',  name:'LMCO_CAD_Fleet_2026',                oppNum:'A-72445678', accountId:'lmco',   accountName:'Lockheed Martin',         closeDate:'4/15/2026',  stage:'Stage 4', created:'1/20/2026',  deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Devin Lairsey' },
+  { id:'opp-lmco2',  name:'LMCO_Simulation_Ext',                oppNum:'A-58901234', accountId:'lmco',   accountName:'Lockheed Martin',         closeDate:'7/30/2026',  stage:'Stage 2', created:'2/10/2026',  deployment:'None', renewalType:'Open', partnerAcct:'KDCGAT7Y0VG6', owner:'Devin Lairsey' },
+  { id:'opp-lmco3',  name:'LMCO_MBD_Renewal_Q3',                oppNum:'A-75123456', accountId:'lmco',   accountName:'Lockheed Martin',         closeDate:'9/1/2026',   stage:'Stage 1', created:'3/1/2026',   deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Saloni Singh' },
+  { id:'opp-lmco-w', name:'LMCO_AutoCAD_Q1_Won',                oppNum:'A-63512784', accountId:'lmco',   accountName:'Lockheed Martin',         closeDate:'12/5/2025',  stage:'Won',     created:'12/5/2025',  deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Humberto Krystenberg' },
+  { id:'opp-tur1',   name:'Turner_BIM_Expansion_Q2',            oppNum:'A-77890123', accountId:'turner', accountName:'Turner Construction',     closeDate:'5/20/2026',  stage:'Stage 2', created:'1/25/2026',  deployment:'None', renewalType:'Open', partnerAcct:'KDCGAT7Y0VG6', owner:'Torje Guitar' },
+  { id:'opp-gen1',   name:'Gensler_Arch_Fleet_2026',            oppNum:'A-64567890', accountId:'gensler',accountName:'Gensler',                 closeDate:'6/15/2026',  stage:'Stage 3', created:'12/15/2025', deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Saloni Singh' },
+  { id:'opp-gen2',   name:'Gensler_Viz_Upgrade',                oppNum:'A-79456789', accountId:'gensler',accountName:'Gensler',                 closeDate:'8/1/2026',   stage:'Stage 1', created:'2/20/2026',  deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Saloni Singh' },
+  { id:'opp-tsl1',   name:'Tesla_Fusion360_Expansion',          oppNum:'A-77345678', accountId:'tesla',  accountName:'Tesla Engineering',       closeDate:'4/30/2026',  stage:'Stage 4', created:'11/24/2025', deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Ebru Estess' },
+  { id:'opp-tsl2',   name:'Tesla_Sim_CFD_New',                  oppNum:'A-72234567', accountId:'tesla',  accountName:'Tesla Engineering',       closeDate:'7/15/2026',  stage:'Stage 2', created:'1/27/2026',  deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Saloni Singh' },
+  { id:'opp-tsl-w',  name:'Tesla_Inventor_Renewal_Q1',          oppNum:'A-77204891', accountId:'tesla',  accountName:'Tesla Engineering',       closeDate:'1/28/2026',  stage:'Won',     created:'1/28/2026',  deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Integration User AWS' },
+  { id:'opp-jac1',   name:'Jacobs_Civil3D_Renewal',             oppNum:'A-58678901', accountId:'jacobs', accountName:'Jacobs Engineering',      closeDate:'5/31/2026',  stage:'Stage 3', created:'2/5/2026',   deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Saloni Singh' },
+  { id:'opp-jac2',   name:'Jacobs_BIM360_New',                  oppNum:'A-77012345', accountId:'jacobs', accountName:'Jacobs Engineering',      closeDate:'9/15/2026',  stage:'Stage 1', created:'2/15/2026',  deployment:'None', renewalType:'',     partnerAcct:'',             owner:'Devin Lairsey' },
+  { id:'opp-rn1',    name:'Rodica Branch Pisciotti - Renewal - Monthly - Dir…', oppNum:'A-72887641', accountId:'das', accountName:'Rodica Branch Pisciotti', closeDate:'1/22/2026', stage:'Stage 1', created:'1/11/2026', deployment:'None', renewalType:'', partnerAcct:'', owner:'STM Test User24' },
+  { id:'opp-idg1',   name:'Demo InterDigital – Partial Renewal Order Split',    oppNum:'A-75534210', accountId:'gensler', accountName:'Demo InterDigital', closeDate:'4/2/2026', stage:'Stage 1', created:'1/15/2026', deployment:'None', renewalType:'Open', partnerAcct:'KDCGAT7Y0VG6', owner:'Torje Guitar' },
+  { id:'opp-cap1',   name:'Test Capacity offer with UO-1 - Renewal - 12/6/2…', oppNum:'A-77651230', accountId:'lmco', accountName:'Test Capacity offer with UO-1', closeDate:'12/6/2026', stage:'Stage 1', created:'2/5/2026', deployment:'None', renewalType:'', partnerAcct:'', owner:'Saloni Singh' },
+  { id:'opp-zhu1',   name:'zHuv0hLI3S - Renewal - 4/11/2026 - Direct',         oppNum:'A-72990123', accountId:'tesla', accountName:'zHuv0hLI3S', closeDate:'1/14/2026', stage:'Won', created:'1/13/2026', deployment:'None', renewalType:'', partnerAcct:'', owner:'Tea Jonsen' },
+  { id:'opp-551',    name:'5510522826- 1006575374- E-Store New Order',          oppNum:'A-77432198', accountId:'turner', accountName:'5510522826', closeDate:'1/28/2026', stage:'Won', created:'1/28/2026', deployment:'None', renewalType:'', partnerAcct:'', owner:'Integration User AWS' },
+];
+
+/* ═══════════════════════════════════════════
+   OPPORTUNITIES LIST JS
+═══════════════════════════════════════════ */
+let oppsStageFilter = 'all';
+let oppsSortKey = 'created';
+let oppsSortDir = -1; // -1 = desc
+
+function stagePillClass(stage) {
+  if (stage === 'Won')     return 'stage-pill won';
+  if (stage === 'Stage 1') return 'stage-pill stage1';
+  if (stage === 'Stage 2') return 'stage-pill stage2';
+  if (stage === 'Stage 3') return 'stage-pill stage3';
+  if (stage === 'Stage 4') return 'stage-pill stage4';
+  return 'stage-pill closedl';
+}
+
+function renderOppsList(list) {
+  const tbody = document.getElementById('oppsListBody');
+  const meta  = document.getElementById('oppListMeta');
+  if (!tbody) return;
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;padding:24px;color:#bbb;font-size:12px;">No opportunities match your search.</td></tr>`;
+    if (meta) meta.textContent = '0 items';
+    return;
+  }
+  if (meta) meta.textContent = `${list.length} item${list.length !== 1 ? 's' : ''} · Updated a few seconds ago`;
+  tbody.innerHTML = list.map((o, i) => `
+    <tr onclick="openOppFromList('${o.id}')">
+      <td class="col-num">${i + 1}</td>
+      <td class="col-cb" onclick="event.stopPropagation()"><input type="checkbox" /></td>
+      <td><a class="opp-name-link" title="${o.name}">${o.name}</a></td>
+      <td style="color:var(--sf-label);font-size:11px">${o.oppNum.slice(0,6)}…</td>
+      <td><span class="acct-link" onclick="event.stopPropagation();openAccountFromOpp('${o.accountId}')">${o.accountName}</span></td>
+      <td>${o.closeDate}</td>
+      <td><span class="${stagePillClass(o.stage)}">${o.stage}</span></td>
+      <td>${o.created}…</td>
+      <td style="color:var(--sf-label)">${o.deployment || 'None'}</td>
+      <td style="color:var(--sf-label)">${o.renewalType || ''}</td>
+      <td style="color:var(--sf-label);font-size:11px">${o.partnerAcct || ''}</td>
+      <td><span style="color:var(--sf-blue)">${o.owner}</span></td>
+      <td onclick="event.stopPropagation()"><button class="opp-row-action" title="More">⊙</button></td>
+    </tr>`).join('');
+}
+
+function filterOppsList(q) {
+  const lq = q.toLowerCase();
+  let list = OPPORTUNITIES.filter(o =>
+    (!lq || o.name.toLowerCase().includes(lq) ||
+            o.accountName.toLowerCase().includes(lq) ||
+            o.owner.toLowerCase().includes(lq) ||
+            o.oppNum.toLowerCase().includes(lq))
+    && (oppsStageFilter === 'all' ||
+        (oppsStageFilter === 'Won'  && o.stage === 'Won') ||
+        (oppsStageFilter === 'Open' && o.stage !== 'Won'))
+  );
+  renderOppsList(list);
+}
+
+function filterOppsByStage(f, el) {
+  oppsStageFilter = f;
+  document.querySelectorAll('#view-opps-list .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  filterOppsList(document.getElementById('oppsSearchInput')?.value || '');
+}
+
+function sortOppsList(key) {
+  if (oppsSortKey === key) oppsSortDir *= -1; else { oppsSortKey = key; oppsSortDir = 1; }
+  const sorted = [...OPPORTUNITIES].sort((a, b) => {
+    const av = a[key] || '', bv = b[key] || '';
+    return av.localeCompare(bv) * oppsSortDir;
+  });
+  renderOppsList(sorted);
+}
+
+function openOppFromList(id) {
+  const o = OPPORTUNITIES.find(x => x.id === id);
+  if (!o) return;
+  const acct = ACCOUNTS.find(a => a.id === o.accountId);
+  if (acct) { currentAccount = acct; updateChatContext(acct); }
+  showView('opportunity');
+}
+
+function openAccountFromOpp(accountId) {
+  const acct = ACCOUNTS.find(a => a.id === accountId);
+  if (acct) showView('account-detail', acct);
+}
+
+/* ═══════════════════════════════════════════
+   ACCOUNTS LIST — EXTRA DATA & JS
+═══════════════════════════════════════════ */
+const ACCOUNT_EXTRA = {
+  das:     { accountNum: '5512247831', tier: 'L2', partner: false, address: '10 Rue Marcel Dassault', state: '',   country: 'France'        },
+  lmco:    { accountNum: '5509640112', tier: 'L3', partner: false, address: '6801 Rockledge Drive',   state: 'MD', country: 'United States' },
+  turner:  { accountNum: '5508580345', tier: 'L2', partner: true,  address: '375 Hudson Street',      state: 'NY', country: 'United States' },
+  gensler: { accountNum: '5509724890', tier: 'L2', partner: false, address: '2 Harrison Street',      state: 'CA', country: 'United States' },
+  tesla:   { accountNum: '5508331567', tier: 'L3', partner: true,  address: '13101 Tesla Road',       state: 'TX', country: 'United States' },
+  jacobs:  { accountNum: '5510522789', tier: 'L2', partner: true,  address: '1999 Bryan Street',      state: 'TX', country: 'United States' },
+};
+
+let acctSortKey = 'name';
+let acctSortDir = 1;
+let acctViewMode = 'list'; // 'list' | 'card'
+
+function renderAccountsList(accounts) {
+  const tbody = document.getElementById('acctListBody');
+  const meta  = document.getElementById('acctListMeta');
+  if (!tbody) return;
+  if (meta) meta.textContent = `${accounts.length} item${accounts.length !== 1 ? 's' : ''} · Updated a few seconds ago`;
+  if (!accounts.length) {
+    tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;padding:24px;color:#bbb;font-size:12px;">No accounts match your search.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = accounts.map((a, i) => {
+    const ex = ACCOUNT_EXTRA[a.id] || {};
+    const partnerIcon = ex.partner
+      ? `<span class="partner-check">✓</span>`
+      : `<span class="partner-dash"></span>`;
+    return `
+      <tr onclick="showView('account-detail', ACCOUNTS.find(x=>x.id==='${a.id}'))">
+        <td class="col-num">${i + 1}</td>
+        <td class="col-cb" onclick="event.stopPropagation()"><input type="checkbox" /></td>
+        <td>
+          <span class="acct-name-link" title="${a.name}">
+            <span style="display:inline-block;width:20px;height:20px;border-radius:4px;background:${a.color};color:#fff;font-size:10px;font-weight:700;text-align:center;line-height:20px;margin-right:6px;vertical-align:middle">${a.name[0]}</span>${a.name}
+          </span>
+        </td>
+        <td style="color:var(--sf-label);font-size:11px">${ex.accountNum ? ex.accountNum.slice(0,7) + '…' : '—'}</td>
+        <td style="text-align:center">${partnerIcon}</td>
+        <td style="color:var(--sf-label)">—</td>
+        <td><span class="tier-badge">${ex.tier || '—'}</span></td>
+        <td style="color:var(--sf-blue);font-size:11px;cursor:pointer">${a.website}</td>
+        <td style="font-size:11px">${ex.address || '—'}</td>
+        <td style="font-size:11px;color:var(--sf-label)">${ex.state || ''}</td>
+        <td style="font-size:11px">${ex.country ? ex.country.slice(0,10) + (ex.country.length > 10 ? '…' : '') : '—'}</td>
+        <td style="text-align:right;font-weight:600;color:var(--sf-blue)">${a.stats.openOpps}</td>
+        <td onclick="event.stopPropagation()"><button class="opp-row-action" title="More">⊙</button></td>
+      </tr>`;
+  }).join('');
+}
+
+function sortAccountsList(key) {
+  if (acctSortKey === key) acctSortDir *= -1; else { acctSortKey = key; acctSortDir = 1; }
+  let list = getFilteredAccounts();
+  list = list.slice().sort((a, b) => {
+    let av, bv;
+    if (key === 'accountNum') { av = ACCOUNT_EXTRA[a.id]?.accountNum || ''; bv = ACCOUNT_EXTRA[b.id]?.accountNum || ''; }
+    else if (key === 'tier')  { av = ACCOUNT_EXTRA[a.id]?.tier || ''; bv = ACCOUNT_EXTRA[b.id]?.tier || ''; }
+    else if (key === 'address'){ av = ACCOUNT_EXTRA[a.id]?.address || ''; bv = ACCOUNT_EXTRA[b.id]?.address || ''; }
+    else if (key === 'state') { av = ACCOUNT_EXTRA[a.id]?.state || ''; bv = ACCOUNT_EXTRA[b.id]?.state || ''; }
+    else if (key === 'country'){ av = ACCOUNT_EXTRA[a.id]?.country || ''; bv = ACCOUNT_EXTRA[b.id]?.country || ''; }
+    else if (key === 'openOpps') { av = a.stats.openOpps; bv = b.stats.openOpps; return (av - bv) * acctSortDir; }
+    else { av = a.name; bv = b.name; }
+    return String(av).localeCompare(String(bv)) * acctSortDir;
+  });
+  renderAccountsList(list);
+}
+
+function getFilteredAccounts() {
+  const q = (document.getElementById('acctSearchInput')?.value || '').toLowerCase();
+  return ACCOUNTS.filter(a => {
+    const matchQ = !q || a.name.toLowerCase().includes(q) || a.industry.toLowerCase().includes(q);
+    const matchI = industryFilter === 'all' || a.industry === industryFilter;
+    return matchQ && matchI;
+  });
+}
+
+function setAccountViewMode(mode, el) {
+  acctViewMode = mode;
+  document.querySelectorAll('.acct-view-toggle-btn').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('acctListView').style.display = mode === 'list' ? '' : 'none';
+  document.getElementById('acctCardView').style.display = mode === 'card' ? '' : 'none';
+}
+
+/* ═══════════════════════════════════════════
+   GUIDANCE KNOWLEDGE BASE
+═══════════════════════════════════════════ */
+const GUIDANCE_KB = [
+  {
+    id: 'switch-product',
+    patterns: ['switch', 'switching', 'autocad to revit', 'revit to autocad', 'change subscription', 'switch subscription', 'switch product'],
+    question: 'How do I switch an existing subscription (e.g., AutoCAD → Revit)?',
+    answer: `To switch an existing subscription to a new product, follow these steps:
+      <ol style="margin:8px 0 0 16px;line-height:1.9;font-size:12px;">
+        <li>Add the new product (e.g., <strong>Revit</strong>) to the opportunity first</li>
+        <li>Go to <strong>Manage Product</strong> → <strong>Select Product</strong> → <strong>Configure Switch</strong></li>
+        <li>You'll see a list of eligible subscriptions available to switch from</li>
+        <li>Choose <strong>one subscription</strong> from the eligible list for a <strong>1:1 Switch</strong> (one subscription → one new product), or choose <strong>multiple eligible subscriptions</strong> for a <strong>M:1 Switch</strong> (multiple subscriptions → one new product)</li>
+        <li>Once confirmed, the switched subscriptions will be <strong>replaced</strong> by the newly added product</li>
+      </ol>
+      <div class="chat-card" style="margin-top:10px;">
+        <div class="chat-card-title">✦ Switch Types</div>
+        <div class="chat-card-row"><span class="k">1:1 Switch</span><span class="v">1 old sub → 1 new product</span></div>
+        <div class="chat-card-row"><span class="k">M:1 Switch</span><span class="v">Multiple old subs → 1 new product</span></div>
+        <div class="chat-card-row"><span class="k">Result</span><span class="v">Old subs replaced by new product</span></div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;">Would you like me to perform the <strong>Switch Product</strong> action for you?</div>`,
+    actionLabel: 'Switch Product',
+    actionFn: 'triggerSwitchProduct()',
+  },
+  {
+    id: 'dda-approval',
+    patterns: ['dda', 'approval expir', 'discount approval', 'dda expir', 'dda approval', 'pending approval', 'promo expir', 'quarter-end', 'quarter end', 'approval expiration'],
+    question: 'DDA Approval Expiration Rules',
+    answer: `A <strong>DDA (Discount Deal Approval)</strong> will expire under the following conditions:
+      <ol style="margin:8px 0 0 16px;line-height:1.9;font-size:12px;">
+        <li>It is in the <strong>Approved</strong> state for <strong>30 days</strong></li>
+        <li>If <strong>Quarter-End</strong> is less than 30 days away, the DDA expiration will be set to the <strong>Quarter-End date</strong></li>
+        <li>If the <strong>Promo Expiration Date</strong> is in less than 30 days, the DDA expiration will be set to the <strong>Promo Expiration Date</strong></li>
+        <li>It is in the <strong>Pending for Approval</strong> state for <strong>15 days</strong></li>
+        <li>The <strong>Products or price</strong> on the Opportunity have been changed after the Discount has been Approved</li>
+        <li>The submitter of the request set a <strong>specific expiration date</strong></li>
+      </ol>
+      <div class="chat-card" style="margin-top:10px;">
+        <div class="chat-card-title">✦ DDA Expiration Quick Reference</div>
+        <div class="chat-card-row"><span class="k">Approved state</span><span class="v">Expires after 30 days</span></div>
+        <div class="chat-card-row"><span class="k">Pending state</span><span class="v">Expires after 15 days</span></div>
+        <div class="chat-card-row"><span class="k">Quarter-End &lt; 30 days</span><span class="v">Expires at Quarter-End</span></div>
+        <div class="chat-card-row"><span class="k">Promo Expiry &lt; 30 days</span><span class="v">Expires at Promo date</span></div>
+        <div class="chat-card-row"><span class="k">Opp price/product changed</span><span class="v">DDA expires immediately</span></div>
+        <div class="chat-card-row"><span class="k">Submitter set date</span><span class="v">Expires on specified date</span></div>
+      </div>`,
+    actionLabel: 'Create Opportunity',
+    actionFn: "triggerScenario('create')",
+  },
+];
+
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+let chatOpen = false;
+let currentView = 'accounts';
+let currentAccount = null;
+let oppCreated = false;
+let productsAdded = [];
+let selectedProducts = [];
+let currentStage = 0;
+
+/* ═══════════════════════════════════════════
+   VIEW ROUTING
+═══════════════════════════════════════════ */
+function showView(name, account) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(`view-${name}`).classList.add('active');
+  currentView = name;
+
+  // Nav highlight
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  if (name === 'accounts' || name === 'account-detail') document.getElementById('nav-accounts').classList.add('active');
+  if (name === 'opportunity' || name === 'opps-list') document.getElementById('nav-opps').classList.add('active');
+
+  // Render opportunity list on first visit
+  if (name === 'opps-list') { renderOppsList(OPPORTUNITIES); }
+
+  // Breadcrumb
+  const c2 = document.getElementById('crumb2');
+  const c3 = document.getElementById('crumb3');
+  const ca = document.getElementById('crumb-acct');
+  const co = document.getElementById('crumb-opp');
+  const cr = document.getElementById('crumb-root');
+  c2.style.display = 'none'; c3.style.display = 'none';
+  ca.style.display = 'none'; co.style.display = 'none';
+
+  if (name === 'opps-list') {
+    cr.textContent = 'Opportunities'; cr.onclick = () => showView('opps-list');
+    currentAccount = null; updateChatContext(null);
+  } else if (name === 'accounts') {
+    cr.textContent = 'Accounts'; cr.onclick = () => showView('accounts');
+    currentAccount = null; updateChatContext(null);
+  } else if (name === 'account-detail' && account) {
+    cr.textContent = 'Accounts'; cr.onclick = () => showView('accounts');
+    currentAccount = account;
+    c2.style.display = ''; ca.style.display = '';
+    ca.textContent = account.name;
+    renderAccountDetail(account);
+    updateChatContext(account);
+  } else if (name === 'opportunity') {
+    cr.textContent = 'Opportunities'; cr.onclick = () => showView('opps-list');
+    if (currentAccount) {
+      c2.style.display = ''; ca.style.display = '';
+      ca.textContent = currentAccount.name;
+      ca.onclick = () => showView('account-detail', currentAccount);
+    }
+    if (oppCreated) {
+      c3.style.display = ''; co.style.display = '';
+      co.textContent = document.getElementById('oppTitle').textContent;
+    }
+  } else {
+    cr.textContent = 'Accounts'; cr.onclick = () => showView('accounts');
+    currentAccount = null; updateChatContext(null);
+  }
+}
+
+function updateChatContext(account) {
+  const bar = document.getElementById('chatContextBar');
+  const txt = document.getElementById('chatContextText');
+  if (account) {
+    bar.style.display = 'flex';
+    txt.textContent = `Context: ${account.name} · ${account.industry} · ARR ${account.arr}`;
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+/* ═══════════════════════════════════════════
+   RENDER ACCOUNTS LIST
+═══════════════════════════════════════════ */
+let industryFilter = 'all';
+
+function renderAccountsGrid(accounts) {
+  const grid = document.getElementById('accountsGrid');
+  grid.innerHTML = '';
+  accounts.forEach(a => {
+    const div = document.createElement('div');
+    div.className = 'account-card fade-in';
+    div.innerHTML = `
+      <div class="account-card-top" onclick="showView('account-detail', ACCOUNTS.find(x=>x.id==='${a.id}'))">
+        <div class="account-avatar" style="background:${a.color}">${a.emoji}</div>
+        <div class="account-info">
+          <div class="account-name">${a.name}</div>
+          <div class="account-meta">${a.industry} · ${a.region} · ${a.hq}</div>
+          <div class="account-badges">
+            <span class="badge badge-gray">${a.type}</span>
+            <span class="badge" style="background:${a.healthColor}22;color:${a.healthColor}">${a.health}</span>
+            ${a.segments.map(s => `<span class="badge badge-stage">${s}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="account-card-stats">
+        <div class="account-stat">
+          <div class="account-stat-val">${a.stats.openOpps}</div>
+          <div class="account-stat-label">Open Opps</div>
+        </div>
+        <div class="account-stat">
+          <div class="account-stat-val green">${a.stats.arr}</div>
+          <div class="account-stat-label">ARR</div>
+        </div>
+        <div class="account-stat">
+          <div class="account-stat-val orange">${a.stats.products}</div>
+          <div class="account-stat-label">Products</div>
+        </div>
+      </div>
+      <div class="account-card-footer">
+        <div class="account-contact">👤 ${a.contacts[0].name} · ${a.contacts[0].role}</div>
+        <button class="create-opp-btn" onclick="event.stopPropagation();startCreateOppFromAccount('${a.id}')">
+          ✦ Create Opp
+        </button>
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+
+function filterAccounts(q) {
+  const filtered = ACCOUNTS.filter(a => {
+    const matchQ = !q || a.name.toLowerCase().includes(q.toLowerCase()) || a.industry.toLowerCase().includes(q.toLowerCase());
+    const matchI = industryFilter === 'all' || a.industry === industryFilter;
+    return matchQ && matchI;
+  });
+  renderAccountsGrid(filtered);
+  renderAccountsList(filtered);
+}
+
+function filterByIndustry(ind, el) {
+  industryFilter = ind;
+  document.querySelectorAll('#view-accounts .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  filterAccounts(document.getElementById('acctSearchInput')?.value || '');
+}
+
+/* ═══════════════════════════════════════════
+   RENDER ACCOUNT DETAIL
+═══════════════════════════════════════════ */
+function renderAccountDetail(a) {
+  // Header
+  document.getElementById('acctDetailHeader').innerHTML = `
+    <div class="acct-detail-avatar" style="background:${a.color}">${a.emoji}</div>
+    <div class="acct-detail-info">
+      <h1>${a.name}</h1>
+      <div class="sub">${a.industry} · ${a.type} · ${a.hq} · ${a.website}</div>
+      <div class="badges">
+        <span class="badge badge-green">ARR ${a.arr}</span>
+        <span class="badge" style="background:${a.healthColor}22;color:${a.healthColor}">● ${a.health}</span>
+        <span class="badge badge-orange">Renewal: ${a.renewal}</span>
+        ${a.segments.map(s => `<span class="badge badge-stage">${s}</span>`).join('')}
+      </div>
+    </div>
+    <div class="acct-detail-actions">
+      <button class="btn btn-outline btn-sm" onclick="showView('accounts')">← Back</button>
+      <button class="btn btn-agent btn-sm" onclick="startCreateOppFromAccount('${a.id}')">✦ Create Opportunity</button>
+    </div>`;
+
+  // Fields
+  document.getElementById('acctFields').innerHTML = `
+    <div class="field-group"><label>Industry</label><div class="value">${a.industry}</div></div>
+    <div class="field-group"><label>Employees</label><div class="value">${a.employees}</div></div>
+    <div class="field-group"><label>Region</label><div class="value">${a.region}</div></div>
+    <div class="field-group"><label>Account Type</label><div class="value">${a.type}</div></div>
+    <div class="field-group"><label>ARR</label><div class="value highlight">${a.arr}</div></div>
+    <div class="field-group"><label>Renewal Date</label><div class="value">${a.renewal}</div></div>
+    <div class="field-group"><label>Health Score</label><div class="value green">${a.health}</div></div>
+    <div class="field-group"><label>Products</label><div class="value">${a.stats.products} active</div></div>`;
+
+  // Open Opps
+  const tb = document.getElementById('acctOppsBody');
+  tb.innerHTML = a.openOpps.map(o => `
+    <tr onclick="oppCreated ? showView('opportunity') : null" style="${'cursor:default'}">
+      <td style="color:var(--sf-blue);font-weight:600;">${o.name}</td>
+      <td><span class="badge badge-stage">${o.stage}</span></td>
+      <td style="font-weight:600;">${o.amount}</td>
+      <td>${o.close}</td>
+    </tr>`).join('');
+
+  // Contacts
+  document.getElementById('acctContacts').innerHTML = a.contacts.map(c => `
+    <div class="contact-row">
+      <div class="contact-av" style="background:${c.color}">${c.initials}</div>
+      <div class="contact-info">
+        <div class="contact-name">${c.name}</div>
+        <div class="contact-role">${c.role} · ${c.email}</div>
+      </div>
+      <span class="contact-action">Email →</span>
+    </div>`).join('');
+
+  // Activity
+  document.getElementById('acctActivity').innerHTML = a.activity.map(act => `
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${act.color}"></div>
+      <div class="activity-text">${act.text}</div>
+      <div class="activity-time">${act.time}</div>
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════
+   CREATE OPP FROM ACCOUNT (entry point)
+═══════════════════════════════════════════ */
+function startCreateOppFromAccount(accountId) {
+  const account = ACCOUNTS.find(a => a.id === accountId);
+  currentAccount = account;
+  resetOpportunity();
+  // Stay on current view — only navigate to opportunity detail after confirmation
+  updateChatContext(account);
+  if (!chatOpen) toggleChat();
+  // Switch to create tab and run with account pre-filled
+  const tabs = document.querySelectorAll('.scenario-tab');
+  setScenario('create', tabs[1], account);
+}
+
+/* ═══════════════════════════════════════════
+   CHAT PANEL
+═══════════════════════════════════════════ */
+function toggleChat() {
+  chatOpen = !chatOpen;
+  document.getElementById('chatPanel').classList.toggle('open', chatOpen);
+  if (chatOpen && document.getElementById('chatMessages').children.length === 0) {
+    setScenario('welcome', document.querySelector('.scenario-tab'));
+  }
+}
+
+function openChat() {
+  if (!chatOpen) toggleChat();
+}
+
+function now() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function clearChat() {
+  document.getElementById('chatMessages').innerHTML = '';
+  document.getElementById('quickPrompts').innerHTML = '';
+}
+
+function setQuickPrompts(prompts) {
+  const qp = document.getElementById('quickPrompts');
+  qp.innerHTML = '';
+  prompts.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'qp';
+    btn.textContent = p.label;
+    btn.onclick = p.action;
+    qp.appendChild(btn);
+  });
+}
+
+function clearQuickPrompts() {
+  document.getElementById('quickPrompts').innerHTML = '';
+}
+
+function disableChatBtns() {
+  document.querySelectorAll('.chat-btn').forEach(b => { b.disabled = true; b.style.pointerEvents = 'none'; });
+}
+
+function addMsg(role, html, delay = 0) {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      const box = document.getElementById('chatMessages');
+      const isAgent = role === 'agent';
+      const div = document.createElement('div');
+      div.className = `msg ${role} fade-in`;
+      div.innerHTML = `
+        <div class="msg-avatar ${role}">${isAgent ? '✦' : 'SS'}</div>
+        <div>
+          <div class="msg-bubble">${html}</div>
+          <div class="msg-time">${now()}</div>
+        </div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      resolve();
+    }, delay);
+  });
+}
+
+function showTyping(duration = 1400) {
+  return new Promise(resolve => {
+    const box = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.id = 'typing'; div.className = 'msg agent fade-in';
+    div.innerHTML = `<div class="msg-avatar agent">✦</div><div class="typing-bubble"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    setTimeout(() => { const el = document.getElementById('typing'); if (el) el.remove(); resolve(); }, duration);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   SCENARIO ROUTER
+═══════════════════════════════════════════ */
+function setScenario(name, tab, accountOverride) {
+  document.querySelectorAll('.scenario-tab').forEach(t => t.classList.remove('active'));
+  if (tab) tab.classList.add('active');
+  clearChat();
+  const map = { welcome: loadWelcome, create: loadCreate, products: loadProducts, stage: loadStage, nba: loadNBA, guidance: loadGuidance };
+  if (map[name]) map[name](accountOverride || currentAccount);
+}
+
+function triggerScenario(name) {
+  if (!chatOpen) toggleChat();
+  const tabs = document.querySelectorAll('.scenario-tab');
+  const idx = { welcome: 0, create: 1, products: 2, stage: 3, nba: 4, guidance: 5 };
+  setScenario(name, tabs[idx[name]]);
+}
+
+/* ── Welcome ───────────────────────────── */
+async function loadWelcome() {
+  await showTyping(900);
+  const acctLine = currentAccount
+    ? `I can see you're working with <strong>${currentAccount.name}</strong> (${currentAccount.industry}, ARR ${currentAccount.arr}). Ready to create an opportunity?`
+    : 'Select an account from the <strong>Accounts</strong> page, or use the demo flows below.';
+  await addMsg('agent', `
+    👋 <strong>Hi Saloni! I'm your Autodesk Sales Agent.</strong><br/><br/>
+    ${acctLine}
+    <div class="metric-row" style="margin-top:12px;">
+      <div class="metric-chip"><div class="mc-val green">4→</div><div class="mc-label">Phases planned</div></div>
+      <div class="metric-chip"><div class="mc-val orange">&lt;30s</div><div class="mc-label">Creation target</div></div>
+      <div class="metric-chip"><div class="mc-val">70%+</div><div class="mc-label">Stage acceptance</div></div>
+    </div>`);
+  setQuickPrompts([
+    { label: '① Create Opportunity',         action: () => triggerScenario('create') },
+    { label: '② Add Products',               action: () => triggerScenario('products') },
+    { label: '③ Stage Progression',          action: () => triggerScenario('stage') },
+    { label: '④ Next Best Actions',          action: () => triggerScenario('nba') },
+    { label: '⑤ How to switch subscription', action: () => triggerGuidance('switch-product') },
+    { label: '⑤ DDA Approval Expiration Rules', action: () => triggerGuidance('dda-approval') },
+  ]);
+}
+
+/* ── Account name extraction from free-text ─────────────────── */
+function extractAccountFromText(text) {
+  // Patterns: "for Tesla", "for Tesla account", "create opp with Gensler", etc.
+  const patterns = [
+    /(?:for|with|under|of)\s+([a-z0-9\s&é'.,]+?)(?:\s+account)?(?:\s*$|\.|,)/i,
+    /^create\s+(?:an?\s+)?opportunity\s+([a-z0-9\s&é'.,]+?)(?:\s+account)?$/i,
+  ];
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match) {
+      const candidate = match[1].trim().toLowerCase();
+      const found = ACCOUNTS.find(a =>
+        a.name.toLowerCase().includes(candidate) ||
+        candidate.includes(a.name.split(' ')[0].toLowerCase())
+      );
+      if (found) return found;
+    }
+  }
+  // Fallback: check if any account name word appears anywhere in the text
+  return ACCOUNTS.find(a =>
+    a.name.split(' ').some(word =>
+      word.length > 3 && text.toLowerCase().includes(word.toLowerCase())
+    )
+  ) || null;
+}
+
+/* ── In-chat account picker renderer ──────────────────────────── */
+function renderPickerRows(accounts) {
+  if (!accounts.length) return `<div class="no-results">No accounts found</div>`;
+  return accounts.map(a => `
+    <div class="chat-account-row" onclick="selectAccountFromPicker('${a.id}', this)">
+      <div class="chat-account-av" style="background:${a.color}">${a.emoji}</div>
+      <div style="flex:1;min-width:0">
+        <div class="chat-account-name">${a.name}</div>
+        <div class="chat-account-meta">${a.industry} · ${a.region}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+        <span class="chat-account-arr">${a.arr}</span>
+        <span class="chat-account-health" style="background:${a.healthColor}22;color:${a.healthColor}">${a.health}</span>
+      </div>
+    </div>`).join('');
+}
+
+function filterPickerAccounts(q) {
+  const filtered = ACCOUNTS.filter(a =>
+    !q || a.name.toLowerCase().includes(q.toLowerCase()) ||
+    a.industry.toLowerCase().includes(q.toLowerCase()) ||
+    a.region.toLowerCase().includes(q.toLowerCase())
+  );
+  const picker = document.getElementById('chatAccountPicker');
+  if (picker) picker.innerHTML = renderPickerRows(filtered);
+}
+
+async function selectAccountFromPicker(accountId, el) {
+  const a = ACCOUNTS.find(x => x.id === accountId);
+  if (!a) return;
+  // Highlight selected row, freeze picker
+  document.querySelectorAll('.chat-account-row').forEach(r => {
+    r.style.pointerEvents = 'none'; r.style.opacity = '.5';
+  });
+  el.classList.add('selected'); el.style.opacity = '1';
+  // Disable search
+  const s = document.getElementById('pickerSearch');
+  if (s) s.disabled = true;
+
+  currentAccount = a;
+  updateChatContext(a);
+  // Stay on list view — navigate to opportunity detail only after confirmation
+
+  await addMsg('user', a.name);
+  await showTyping(900);
+  clearChat();
+  await loadCreate(a);
+}
+
+/* ── Create Opportunity ────────────────── */
+async function loadCreate(account) {
+  const a = account || currentAccount;
+  resetOpportunity();
+
+  if (!a) {
+    // Show in-chat account picker
+    await showTyping(800);
+    await addMsg('agent', `
+      Sure! Which account would you like to create the opportunity for?<br/>
+      <div style="margin-top:10px;">
+        <input class="chat-picker-search" id="pickerSearch"
+          placeholder="🔍 Search accounts…"
+          oninput="filterPickerAccounts(this.value)" />
+        <div class="chat-account-picker" id="chatAccountPicker">
+          ${renderPickerRows(ACCOUNTS)}
+        </div>
+      </div>`);
+    setQuickPrompts([]);
+    return;
+  }
+
+  // Auto-generate opp name convention: AccountShort_Direct_MonYY
+  const mon = new Date().toLocaleString('en', { month: 'short' });
+  const yr  = String(new Date().getFullYear()).slice(2);
+  const shortName = a.name.split(' ')[0];
+  const oppName = `${shortName}_Direct_${mon}${yr}`;
+  const closeDate = (() => {
+    const d = new Date(); d.setDate(d.getDate() + 90);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  })();
+
+  window._pendingOpp = { name: oppName, account: a, closeDate };
+
+  await addMsg('user', '"Create Opportunity"');
+  await showTyping(1300);
+  await addMsg('agent', `
+    I've detected context: <strong>${a.name}</strong> · ${a.industry} · ${a.region}.<br/>
+    Here's your pre-populated opportunity draft:
+    <div class="chat-card">
+      <div class="chat-card-title">✦ Auto-populated Opportunity Draft</div>
+      <div class="chat-card-row"><span class="k">Name</span><span class="v">${oppName}</span></div>
+      <div class="chat-card-row"><span class="k">Account</span><span class="v">${a.name}</span></div>
+      <div class="chat-card-row"><span class="k">Stage</span><span class="v">Stage 1 – Qualification</span></div>
+      <div class="chat-card-row"><span class="k">Forecast</span><span class="v">Upside</span></div>
+      <div class="chat-card-row"><span class="k">Fulfillment</span><span class="v">Direct</span></div>
+      <div class="chat-card-row"><span class="k">Close Date</span><span class="v">${closeDate} (+90 days)</span></div>
+      <div class="chat-card-row"><span class="k">Owner</span><span class="v">Saloni Singh</span></div>
+    </div>
+    <div class="chat-actions" style="margin-top:10px;">
+      <button class="chat-btn chat-btn-green" onclick="confirmCreateOpp()">✓ Confirm & Create</button>
+      <button class="chat-btn chat-btn-outline" onclick="editOppField()">✎ Edit Fields</button>
+      <button class="chat-btn chat-btn-outline">✕ Cancel</button>
+    </div>`);
+  setQuickPrompts([
+    { label: 'Confirm & Create', action: confirmCreateOpp },
+  ]);
+}
+
+async function confirmCreateOpp() {
+  clearQuickPrompts();
+  disableChatBtns();
+  const p = window._pendingOpp;
+  if (!p) return;
+  await addMsg('user', 'Confirm & Create');
+  await showTyping(1700);
+
+  oppCreated = true;
+  const a = p.account;
+  const oppNum = `A-${Math.floor(70000000 + Math.random()*9999999)}`;
+
+  // Title
+  document.getElementById('oppTitle').textContent = p.name;
+
+  // Header strip
+  const setHdr = (id, val, cls) => { const e = document.getElementById(id); if (e) { e.textContent = val; e.className = 'hval' + (cls ? ' ' + cls : ''); } };
+  setHdr('fAccountHdr', a.name, 'link');
+  setHdr('fAmountHdr',  'TBD', '');
+  setHdr('fPrimaryContact', a.contacts[0]?.name || '—', 'link');
+  setHdr('fAcvRisk',    'USD 0.00', '');
+  setHdr('fEstUnits',   '—', '');
+  setHdr('fOwnerHdr',   'Saloni Singh', 'link');
+
+  // General section fields
+  const setF = (id, val, cls) => { const e = document.getElementById(id); if (e) { e.textContent = val; e.className = 'value' + (cls ? ' ' + cls : ''); } };
+  setF('fOppNum',          oppNum,                    '');
+  setF('fOppName',         p.name,                    '');
+  setF('fAccount',         a.name,                    'highlight link');
+  setF('fClose',           p.closeDate,               '');
+  setF('fFulfill',         'Direct',                  '');
+  setF('fForecast',        'Upside',                  '');
+  setF('fCloseReason',     '—',                       'empty');
+  setF('fCloseSubReason',  '—',                       'empty');
+  setF('fAmount',          'TBD',                     'warning');
+  setF('fDiscountStatus',  '—',                       'empty');
+  setF('fDaysActivity',    '0',                        '');
+  setF('fOppTags',         '—',                       'empty');
+  setF('fTotalSeats',      '—',                       'empty');
+  setF('fNextStep',        '—',                       'empty');
+  setF('fStage',           'Stage 1 – Qualification', '');
+  setF('fOwner',           'Saloni Singh',            'link');
+  setF('fDescription',     '—',                       'empty');
+  setF('fSellerRole',      '—',                       'empty');
+
+  // ACV section
+  setF('fACV',     'TBD', 'warning');
+  setF('fACVRisk', 'USD 0.00', '');
+
+  // Order section (blank until ordered)
+  setF('fECCOrder',  '—', 'empty');
+  setF('fECCAmount', '—', 'empty');
+  setF('fPO',        '—', 'empty');
+  setF('fECCDate',   '—', 'empty');
+
+  // Sales engagement in Clari
+  const eng = document.getElementById('salesEngBody');
+  if (eng && a.contacts[0]) {
+    eng.innerHTML = `
+      <div style="font-size:11px;font-weight:700;color:var(--sf-label);margin-bottom:6px">↓ ${a.contacts[0].name}</div>
+      <div style="display:flex;gap:6px;margin-bottom:4px">
+        <span style="background:#d4e5ff;color:#0050a0;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px">Primary</span>
+      </div>
+      <div style="font-size:11px;color:var(--sf-label)">Role: ${a.contacts[0].role}</div>
+      <div style="font-size:11px;color:var(--sf-blue);cursor:pointer;margin-top:4px">Go to ${a.contacts[0].name}</div>
+      <div style="font-size:11px;color:var(--sf-label);margin-top:6px">Last engaged: —</div>`;
+  }
+
+  setStage(1);
+  updateKpiTime('0m 24s', true);
+  updateNBA_afterCreate();
+
+  // Navigate to opportunity detail NOW that it's confirmed & created
+  showView('opportunity');
+
+  // Update breadcrumb
+  document.getElementById('crumb3').style.display = '';
+  document.getElementById('crumb-opp').style.display = '';
+  document.getElementById('crumb-opp').textContent = p.name;
+  if (a) {
+    document.getElementById('crumb2').style.display = '';
+    document.getElementById('crumb-acct').style.display = '';
+    document.getElementById('crumb-acct').textContent = a.name;
+    document.getElementById('crumb-acct').onclick = () => showView('account-detail', a);
+  }
+  document.getElementById('crumb-root').textContent = 'Opportunities';
+  document.getElementById('crumb-root').onclick = () => showView('opps-list');
+
+  await addMsg('agent', `
+    <div class="success-banner">✅ Opportunity <strong>"${p.name}"</strong> created in <strong>0m 24s</strong>!</div>
+    <div style="margin-top:10px;font-size:12.5px;">Would you like to add products now?</div>
+    <div class="chat-actions" style="margin-top:8px;">
+      <button class="chat-btn chat-btn-primary" onclick="triggerScenario('products')">📦 Add ODM Product</button>
+      <button class="chat-btn chat-btn-secondary">Add SKU Product</button>
+      <button class="chat-btn chat-btn-outline">Skip for Now</button>
+    </div>`);
+}
+
+async function editOppField() {
+  await addMsg('agent', `Which field would you like to change?
+    <div class="chat-actions" style="margin-top:8px;">
+      <button class="chat-btn chat-btn-outline">Close Date</button>
+      <button class="chat-btn chat-btn-outline">Fulfillment Type</button>
+      <button class="chat-btn chat-btn-outline">Forecast Category</button>
+    </div>`);
+}
+
+/* ── Add Products ───────────────────────── */
+async function loadProducts() {
+  if (!oppCreated) {
+    await showTyping(600);
+    await addMsg('agent', `<div class="warning-banner">⚠️ No active opportunity found.</div>
+      <div class="chat-actions" style="margin-top:8px;">
+        <button class="chat-btn chat-btn-primary" onclick="triggerScenario('create')">Create Opportunity →</button>
+      </div>`);
+    return;
+  }
+  const a = currentAccount;
+  const recs = a ? a.products : [
+    { name: 'AutoCAD LT 2026',            sku: 'ACLT-2026',   term: 'Annual',   qty: 2, price: '$2,400'  },
+    { name: 'Revit 2026 – AEC Collection', sku: 'REV-AEC-26', term: '3-Year',   qty: 5, price: '$18,750' },
+    { name: 'Fusion 360 – Mfg Extension',  sku: 'F360-MFG',   term: 'Monthly',  qty: 1, price: '$295'    },
+  ];
+
+  selectedProducts = [];
+  await addMsg('user', '"Add products"');
+  await showTyping(1400);
+  await addMsg('agent', `
+    Based on <strong>${a ? a.name + '\'s' : 'this account\'s'}</strong> purchase history (last 6 months),
+    I recommend:<br/>
+    <div class="product-chips" id="prodChips">
+      ${recs.map((p, i) => `
+        <div class="product-chip" id="pc${i}" onclick="selectProduct(this,${JSON.stringify(p).replace(/"/g,'&quot;')})">
+          <div>
+            <div class="product-chip-name">${p.name}</div>
+            <div class="product-chip-detail">${p.sku} · ${p.term} · Qty: ${p.qty}</div>
+          </div>
+          <div class="product-chip-price">${p.price}</div>
+        </div>`).join('')}
+    </div>
+    <div style="font-size:11px;color:var(--sf-label);margin-top:6px;">Tap to select, then confirm to add.</div>
+    <div class="chat-actions" style="margin-top:10px;">
+      <button class="chat-btn chat-btn-green" id="addProdBtn" onclick="addSelectedProducts()" disabled>📦 Add Selected</button>
+      <button class="chat-btn chat-btn-outline">Add Custom SKU →</button>
+    </div>`);
+  setQuickPrompts([{ label: 'Select all & add', action: selectAllProducts }]);
+}
+
+function selectProduct(el, product) {
+  const idx = selectedProducts.findIndex(p => p.sku === product.sku);
+  if (idx >= 0) {
+    selectedProducts.splice(idx, 1);
+    el.classList.remove('selected');
+  } else {
+    selectedProducts.push(product);
+    el.classList.add('selected');
+  }
+  const btn = document.getElementById('addProdBtn');
+  if (btn) btn.disabled = selectedProducts.length === 0;
+}
+
+function selectAllProducts() {
+  document.querySelectorAll('.product-chip').forEach(c => {
+    if (!c.classList.contains('selected')) c.click();
+  });
+}
+
+async function addSelectedProducts() {
+  if (!selectedProducts.length) return;
+  disableChatBtns(); clearQuickPrompts();
+  await addMsg('user', `Add ${selectedProducts.length} product(s)`);
+  await showTyping(1800);
+
+  productsAdded = [...selectedProducts];
+  const tbody = document.getElementById('prodBody');
+  tbody.innerHTML = '';
+  let total = 0;
+  productsAdded.forEach((p, i) => {
+    const val = parseFloat(p.price.replace(/[$,]/g, ''));
+    total += val;
+    const tr = document.createElement('tr');
+    tr.className = 'fade-in';
+    tr.innerHTML = `
+      <td class="prod-num">${i + 1}</td>
+      <td><span style="color:var(--sf-blue);font-weight:600;cursor:pointer">${p.name}</span><div style="font-size:10px;color:var(--sf-label)">${p.sku}</div></td>
+      <td>New</td>
+      <td>Subscription</td>
+      <td>Subscription</td>
+      <td>${p.term}</td>
+      <td style="text-align:right">${p.qty}.00</td>
+      <td style="color:var(--sf-label);font-size:11px">—</td>
+      <td><span class="prod-oli-badge">Ordered</span></td>`;
+    tbody.appendChild(tr);
+  });
+  const prodCount = document.getElementById('prodCount');
+  if (prodCount) prodCount.textContent = productsAdded.length;
+  const prodMeta = document.getElementById('prodMeta');
+  if (prodMeta) prodMeta.textContent = `${productsAdded.length} item${productsAdded.length !== 1 ? 's' : ''} · Sorted by Sort Order · Updated just now`;
+  document.getElementById('fProducts').textContent = `${productsAdded.length} product(s)`;
+
+  // Update header strip and fields with real amount
+  const setF = (id, val, cls) => { const e = document.getElementById(id); if (e) { e.textContent = val; e.className = 'value' + (cls ? ' ' + cls : ''); } };
+  setF('fAmount', `USD ${total.toLocaleString('en-US', {minimumFractionDigits:2})}`, 'highlight');
+  setF('fACV',    `USD ${total.toLocaleString('en-US', {minimumFractionDigits:2})}`, 'highlight');
+  setF('fECCAmount', `USD ${total.toLocaleString('en-US', {minimumFractionDigits:2})}`, '');
+  const hAmt = document.getElementById('fAmountHdr');
+  if (hAmt) { hAmt.textContent = `USD ${total.toLocaleString('en-US', {minimumFractionDigits:2})}`; hAmt.className = 'hval'; }
+  document.getElementById('fAmount').textContent = `$${total.toLocaleString()}`;
+  document.getElementById('fAmount').className = 'value highlight';
+  document.getElementById('kpiProds').textContent = productsAdded.length;
+  updateNBA_afterProducts();
+
+  await addMsg('agent', `
+    <div class="success-banner">✅ ${productsAdded.length} product(s) added in <strong>0m 18s</strong>!</div>
+    <div class="chat-card" style="margin-top:8px;">
+      <div class="chat-card-title">📦 Products Added</div>
+      ${productsAdded.map(p => `<div class="chat-card-row"><span class="k">${p.name}</span><span class="v">${p.price}</span></div>`).join('')}
+      <div class="chat-card-row"><span class="k" style="font-weight:700">Total</span><span class="v" style="color:var(--sf-green)">$${total.toLocaleString()}</span></div>
+    </div>
+    <div class="chat-actions" style="margin-top:8px;">
+      <button class="chat-btn chat-btn-primary" onclick="triggerScenario('stage')">Check Stage Readiness →</button>
+    </div>`);
+  selectedProducts = [];
+}
+
+/* ── Stage Progression ─────────────────── */
+async function loadStage() {
+  if (!oppCreated) {
+    await showTyping(600);
+    await addMsg('agent', `<div class="warning-banner">⚠️ Create an opportunity first.</div>
+      <div class="chat-actions" style="margin-top:8px;"><button class="chat-btn chat-btn-primary" onclick="triggerScenario('create')">Create Opportunity →</button></div>`);
+    return;
+  }
+  await addMsg('user', '"Check stage readiness"');
+  await showTyping(1800);
+  const hasProds = productsAdded.length > 0;
+  if (hasProds) {
+    await addMsg('agent', `
+      All mandatory fields verified for <strong>${document.getElementById('oppTitle').textContent}</strong>:
+      <div class="chat-card">
+        <div class="chat-card-title">✦ Stage Readiness Checklist</div>
+        <div class="chat-card-row"><span class="k">✅ Account Name</span><span class="v" style="color:var(--sf-green)">Complete</span></div>
+        <div class="chat-card-row"><span class="k">✅ Close Date</span><span class="v" style="color:var(--sf-green)">Complete</span></div>
+        <div class="chat-card-row"><span class="k">✅ Products Added</span><span class="v" style="color:var(--sf-green)">${productsAdded.length} products</span></div>
+        <div class="chat-card-row"><span class="k">✅ Fulfillment Type</span><span class="v" style="color:var(--sf-green)">Direct</span></div>
+        <div class="chat-card-row"><span class="k">✅ Forecast Category</span><span class="v" style="color:var(--sf-green)">Upside</span></div>
+      </div>
+      <div class="warning-banner" style="margin-top:8px;">🚀 All Stage 2 validations complete — move to <strong>Stage 2 – Discovery</strong>?</div>
+      <div class="stage-visual">
+        <div class="sv-step done">✓ Stage 1</div><div class="sv-arrow">→</div>
+        <div class="sv-step next">Stage 2 ✦</div><div class="sv-arrow">→</div>
+        <div class="sv-step future">Stage 3</div><div class="sv-arrow">→</div>
+        <div class="sv-step future">Stage 4</div>
+      </div>
+      <div class="chat-actions" style="margin-top:8px;">
+        <button class="chat-btn chat-btn-green" onclick="confirmStageMove(2)">✓ Move to Stage 2</button>
+        <button class="chat-btn chat-btn-outline">Not Yet</button>
+      </div>`);
+  } else {
+    await addMsg('agent', `
+      <div class="chat-card">
+        <div class="chat-card-title">✦ Stage Readiness Checklist</div>
+        <div class="chat-card-row"><span class="k">✅ Account Name</span><span class="v" style="color:var(--sf-green)">Complete</span></div>
+        <div class="chat-card-row"><span class="k">❌ Products Added</span><span class="v" style="color:var(--sf-red)">Missing</span></div>
+      </div>
+      <div class="warning-banner" style="margin-top:8px;">⚠️ Products must be added before Stage 2.</div>
+      <div class="chat-actions" style="margin-top:8px;">
+        <button class="chat-btn chat-btn-primary" onclick="triggerScenario('products')">📦 Add Products Now</button>
+      </div>`);
+  }
+}
+
+async function confirmStageMove(stage) {
+  disableChatBtns(); clearQuickPrompts();
+  await addMsg('user', `Move to Stage ${stage}`);
+  await showTyping(1400);
+  setStage(stage);
+  document.getElementById('fStage').textContent = `Stage ${stage} – Discovery`;
+  document.getElementById('fStage').className = 'value';
+  await addMsg('agent', `
+    <div class="success-banner">✅ Stage updated to <strong>Stage 2 – Discovery</strong>!</div>
+    <div class="chat-card" style="margin-top:8px;">
+      <div class="chat-card-title">Stage Move Log</div>
+      <div class="chat-card-row"><span class="k">From</span><span class="v">Stage 1 – Qualification</span></div>
+      <div class="chat-card-row"><span class="k">To</span><span class="v" style="color:var(--sf-green)">Stage 2 – Discovery</span></div>
+      <div class="chat-card-row"><span class="k">Updated by</span><span class="v">Sales Agent · AI</span></div>
+      <div class="chat-card-row"><span class="k">Timestamp</span><span class="v">${new Date().toLocaleString()}</span></div>
+    </div>
+    <div class="chat-actions" style="margin-top:8px;">
+      <button class="chat-btn chat-btn-primary" onclick="triggerScenario('nba')">⚡ View Next Actions</button>
+    </div>`);
+}
+
+/* ── Next Best Actions ─────────────────── */
+async function loadNBA() {
+  await addMsg('user', '"Show next best actions"');
+  await showTyping(1200);
+  if (!oppCreated) {
+    await addMsg('agent', `<div class="warning-banner">⚠️ Create an opportunity first.</div>
+      <div class="chat-actions" style="margin-top:8px;"><button class="chat-btn chat-btn-primary" onclick="triggerScenario('create')">Create Opportunity →</button></div>`);
+    return;
+  }
+  const hasProds = productsAdded.length > 0;
+  const a = currentAccount;
+  await addMsg('agent', `
+    <strong>AI-powered next best actions</strong> for <em>${document.getElementById('oppTitle').textContent}</em>:
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+      ${hasProds
+        ? `<div style="background:#d4edda;border:1px solid #a3cfbb;border-radius:8px;padding:10px;font-size:12px;">✅ <strong>Products added</strong> — Ready to create a quote!<div class="chat-actions" style="margin-top:6px;"><button class="chat-btn chat-btn-primary" style="font-size:11px">📄 Create Quote</button></div></div>`
+        : `<div style="background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:10px;font-size:12px;">⚠️ <strong>Action Required:</strong> No products added.<div class="chat-actions" style="margin-top:6px;"><button class="chat-btn chat-btn-orange" style="font-size:11px" onclick="triggerScenario('products')">📦 Add Products</button></div></div>`}
+      ${a ? `<div style="background:#e8f4ff;border:1px solid #b8d4f0;border-radius:8px;padding:10px;font-size:12px;">💡 <strong>Upsell:</strong> ${a.name} eligible for product upgrade (+15% ARR uplift).<div class="chat-actions" style="margin-top:6px;"><button class="chat-btn chat-btn-secondary" style="font-size:11px">View Recommendation</button></div></div>` : ''}
+      <div style="background:#f8f0ff;border:1px solid #d8b8f0;border-radius:8px;padding:10px;font-size:12px;">📅 <strong>Reminder:</strong> Close date in 90 days. Schedule discovery call.<div class="chat-actions" style="margin-top:6px;"><button class="chat-btn chat-btn-outline" style="font-size:11px">Schedule Call</button><button class="chat-btn chat-btn-outline" style="font-size:11px">Dismiss</button></div></div>
+      <div style="background:#fff;border:1px solid var(--sf-border);border-radius:8px;padding:10px;font-size:12px;">🔗 <strong>Stakeholder Gap:</strong> No contact linked. Deals with 2+ contacts close 35% faster.<div class="chat-actions" style="margin-top:6px;"><button class="chat-btn chat-btn-outline" style="font-size:11px">Add Contact</button></div></div>
+    </div>`);
+}
+
+/* ── Guidance ──────────────────────────── */
+async function loadGuidance() {
+  await showTyping(800);
+  await addMsg('agent', `
+    👋 <strong>How can I help you today?</strong><br/>
+    Ask me any process question or choose a common topic below:
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+      ${GUIDANCE_KB.map(g => `
+        <div style="background:#f8f8f8;border:1.5px solid var(--sf-border);border-radius:8px;padding:10px 12px;cursor:pointer;transition:all .15s;"
+             onmouseover="this.style.borderColor='var(--sf-blue)';this.style.background='#f0f7ff'"
+             onmouseout="this.style.borderColor='var(--sf-border)';this.style.background='#f8f8f8'"
+             onclick="triggerGuidance('${g.id}')">
+          <div style="font-size:12.5px;font-weight:700;color:var(--sf-blue)">💡 ${g.question}</div>
+        </div>`).join('')}
+    </div>`);
+  setQuickPrompts(GUIDANCE_KB.map(g => ({ label: g.question, action: () => triggerGuidance(g.id) })));
+}
+
+function matchGuidance(text) {
+  const lower = text.toLowerCase();
+  return GUIDANCE_KB.find(g => g.patterns.some(p => lower.includes(p))) || null;
+}
+
+async function triggerGuidance(id) {
+  const entry = GUIDANCE_KB.find(g => g.id === id);
+  if (!entry) return;
+  if (!chatOpen) openChat();
+  const tabs = document.querySelectorAll('.scenario-tab');
+  document.querySelectorAll('.scenario-tab').forEach(t => t.classList.remove('active'));
+  tabs[5].classList.add('active');
+  clearChat();
+  await addMsg('user', entry.question);
+  await showTyping(1200);
+  await addMsg('agent', `
+    ${entry.answer}
+    <div class="chat-actions" style="margin-top:10px;">
+      <button class="chat-btn chat-btn-primary" onclick="${entry.actionFn}">${entry.actionLabel} →</button>
+      <button class="chat-btn chat-btn-outline" onclick="triggerScenario('guidance')">Ask another question</button>
+    </div>`);
+  clearQuickPrompts();
+}
+
+async function triggerSwitchProduct() {
+  disableChatBtns(); clearQuickPrompts();
+  await addMsg('user', 'Switch Product');
+  await showTyping(1400);
+
+  if (!oppCreated) {
+    await addMsg('agent', `
+      <div class="warning-banner">⚠️ You need an active opportunity with a new product added first.</div>
+      <div style="margin-top:8px;font-size:12px;">Please create an opportunity and add the new target product (e.g., Revit) before switching.</div>
+      <div class="chat-actions" style="margin-top:8px;">
+        <button class="chat-btn chat-btn-primary" onclick="triggerScenario('create')">Create Opportunity →</button>
+      </div>`);
+    return;
+  }
+
+  const a = currentAccount;
+  const currentProds = a ? a.products : [];
+  const eligible = currentProds.length ? currentProds : [
+    { name: 'AutoCAD LT 2026', sku: 'ACLT-2026', term: 'Annual', qty: 2, price: '$2,400' },
+    { name: 'AutoCAD Mechanical 2026', sku: 'ACM-2026', term: 'Annual', qty: 3, price: '$3,600' },
+  ];
+
+  await addMsg('agent', `
+    Here are the eligible subscriptions you can switch from for <strong>${a ? a.name : 'this account'}</strong>:
+    <div class="product-chips" style="margin-top:10px;" id="switchChips">
+      ${eligible.map((p, i) => `
+        <div class="product-chip" id="swpc${i}"
+             onclick="toggleSwitchChip(this, ${JSON.stringify(p).replace(/"/g,'&quot;')})">
+          <div>
+            <div class="product-chip-name">${p.name}</div>
+            <div class="product-chip-detail">${p.sku} · ${p.term} · Qty: ${p.qty}</div>
+          </div>
+          <div class="product-chip-price">${p.price}</div>
+        </div>`).join('')}
+    </div>
+    <div style="font-size:11px;color:var(--sf-label);margin-top:6px;">Select subscription(s) to switch from, then confirm.</div>
+    <div class="chat-actions" style="margin-top:10px;">
+      <button class="chat-btn chat-btn-green" id="confirmSwitchBtn" onclick="confirmSwitch()" disabled>✓ Confirm Switch</button>
+      <button class="chat-btn chat-btn-outline">Cancel</button>
+    </div>`);
+}
+
+let switchSelected = [];
+function toggleSwitchChip(el, product) {
+  const idx = switchSelected.findIndex(p => p.sku === product.sku);
+  if (idx >= 0) { switchSelected.splice(idx, 1); el.classList.remove('selected'); }
+  else          { switchSelected.push(product);   el.classList.add('selected'); }
+  const btn = document.getElementById('confirmSwitchBtn');
+  if (btn) btn.disabled = switchSelected.length === 0;
+}
+
+async function confirmSwitch() {
+  if (!switchSelected.length) return;
+  disableChatBtns(); clearQuickPrompts();
+  const type = switchSelected.length > 1 ? 'M:1 Switch' : '1:1 Switch';
+  await addMsg('user', `Confirm ${type} — ${switchSelected.length} subscription(s)`);
+  await showTyping(1800);
+  await addMsg('agent', `
+    <div class="success-banner">✅ <strong>${type}</strong> completed successfully!</div>
+    <div class="chat-card" style="margin-top:8px;">
+      <div class="chat-card-title">✦ Switch Summary</div>
+      <div class="chat-card-row"><span class="k">Switch Type</span><span class="v">${type}</span></div>
+      ${switchSelected.map(p => `<div class="chat-card-row"><span class="k">Switched From</span><span class="v" style="color:var(--sf-red);text-decoration:line-through">${p.name}</span></div>`).join('')}
+      <div class="chat-card-row"><span class="k">Switched To</span><span class="v" style="color:var(--sf-green)">New product on opportunity</span></div>
+      <div class="chat-card-row"><span class="k">Status</span><span class="v" style="color:var(--sf-green)">Replaced ✓</span></div>
+    </div>
+    <div class="chat-actions" style="margin-top:8px;">
+      <button class="chat-btn chat-btn-primary" onclick="triggerScenario('nba')">⚡ View Next Actions</button>
+    </div>`);
+  switchSelected = [];
+}
+
+/* ── Free text input ───────────────────── */
+async function handleSend() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  await addMsg('user', text);
+  await showTyping(1100);
+  const t = text.toLowerCase();
+
+  if (t.includes('creat') && (t.includes('opp') || t.includes('opportun'))) {
+    // Try to extract an account name from the prompt
+    const matched = extractAccountFromText(text);
+    const tabs = document.querySelectorAll('.scenario-tab');
+    document.querySelectorAll('.scenario-tab').forEach(tab => tab.classList.remove('active'));
+    tabs[1].classList.add('active');
+    clearChat();
+
+    if (matched) {
+      // Account identified in prompt — confirm and proceed (stay on current view until confirmed)
+      currentAccount = matched;
+      updateChatContext(matched);
+      await addMsg('agent',
+        `Got it! I found <strong>${matched.name}</strong> in your accounts (${matched.industry}, ARR ${matched.arr}). Setting up the opportunity now…`);
+      await showTyping(800);
+      await loadCreate(matched);
+    } else {
+      // No account in prompt — show in-chat picker
+      await loadCreate(null);
+    }
+
+  } else if (t.includes('product') || (t.includes('add') && !t.includes('account'))) {
+    triggerScenario('products');
+  } else if (t.includes('stage') || t.includes('progress')) {
+    triggerScenario('stage');
+  } else if (t.includes('next') || t.includes('action') || t.includes('recommend')) {
+    triggerScenario('nba');
+  } else if (t.includes('account') || t.includes('accounts')) {
+    showView('accounts');
+    await addMsg('agent', 'Here are your accounts. Click any card to view details, or use <em>"✦ Create Opp"</em> to start directly.');
+
+  } else {
+    // Check guidance knowledge base before generic fallback
+    const guidanceMatch = matchGuidance(t);
+    if (guidanceMatch) {
+      await triggerGuidance(guidanceMatch.id);
+      return;
+    }
+
+    await addMsg('agent', `I can help with:
+      <div class="chat-actions" style="margin-top:8px;">
+        <button class="chat-btn chat-btn-secondary" onclick="triggerScenario('create')">Create Opportunity</button>
+        <button class="chat-btn chat-btn-secondary" onclick="triggerScenario('products')">Add Products</button>
+        <button class="chat-btn chat-btn-secondary" onclick="triggerScenario('stage')">Stage Move</button>
+        <button class="chat-btn chat-btn-secondary" onclick="triggerScenario('nba')">Next Actions</button>
+        <button class="chat-btn chat-btn-secondary" onclick="triggerScenario('guidance')">💡 Guidance</button>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:var(--sf-label);">
+        💡 Try: <em>"Create opportunity for Tesla"</em>, <em>"How do I switch AutoCAD to Revit?"</em>, or <em>"How do I renew?"</em>
+      </div>`);
+  }
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+}
+
+/* ── UI Helpers ───────────────────────── */
+function setStage(n) {
+  currentStage = n;
+  for (let i = 1; i <= 6; i++) {
+    const el = document.getElementById(`s${i}`);
+    el.className = 'opp-stage-step';
+    if (i < n) el.classList.add('done');
+    else if (i === n) el.classList.add('active');
+  }
+  // Show "Change Closed Stage" when at final stage
+  const btn = document.getElementById('changeStageBtn');
+  if (btn) btn.style.display = n >= 6 ? '' : 'none';
+}
+
+function updateKpiTime(val, isGood) {
+  document.getElementById('kpiTime').textContent = val;
+  document.getElementById('kpiTimeDelta').className = `km-delta ${isGood ? 'pos' : 'neg'}`;
+  document.getElementById('kpiTimeDelta').textContent = isGood ? '✓ Target achieved!' : 'Target: <30s';
+}
+
+function toggleSfSection(hdr) {
+  const chev = hdr.querySelector('.sf-chev');
+  const body = hdr.nextElementSibling;
+  if (!body) return;
+  const hidden = body.classList.toggle('hidden');
+  if (chev) chev.classList.toggle('collapsed', hidden);
+}
+
+function setOppTab(el) {
+  document.querySelectorAll('.opp-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function updateNBA_afterCreate() {
+  document.getElementById('nbaBody').innerHTML = `
+    <div class="nba-item"><div class="nba-icon">📦</div><div class="nba-text"><strong>Add Products</strong><span>No products on opportunity yet</span></div><span class="nba-action" onclick="triggerScenario('products')">Add Now →</span></div>
+    <div class="nba-item"><div class="nba-icon">👤</div><div class="nba-text"><strong>Add Contact</strong><span>Deals with 2+ contacts close 35% faster</span></div><span class="nba-action">Add →</span></div>`;
+}
+
+function updateNBA_afterProducts() {
+  document.getElementById('nbaBody').innerHTML = `
+    <div class="nba-item"><div class="nba-icon">✅</div><div class="nba-text"><strong>Products Added</strong><span>${productsAdded.length} product(s)</span></div><span class="nba-action" style="color:var(--sf-green)">Done</span></div>
+    <div class="nba-item"><div class="nba-icon">⬆️</div><div class="nba-text"><strong>Stage Readiness</strong><span>All Stage 2 fields complete</span></div><span class="nba-action" onclick="triggerScenario('stage')">Move Stage →</span></div>
+    <div class="nba-item"><div class="nba-icon">📄</div><div class="nba-text"><strong>Create Quote</strong><span>Products finalized — initiate quoting</span></div><span class="nba-action">Create →</span></div>`;
+}
+
+function resetOpportunity() {
+  oppCreated = false;
+  productsAdded = [];
+  selectedProducts = [];
+  currentStage = 0;
+
+  document.getElementById('oppTitle').textContent = 'No Opportunity Selected';
+
+  // Reset header strip
+  ['fAccountHdr','fAmountHdr','fOwnerHdr'].forEach(id => {
+    const e = document.getElementById(id); if (e) { e.textContent = '—'; e.className = 'hval empty'; }
+  });
+  ['fPrimaryContact','fAcvRisk','fEstUnits'].forEach(id => {
+    const e = document.getElementById(id); if (e) { e.textContent = '—'; e.className = 'hval empty'; }
+  });
+
+  // Reset all General/ACV/Order fields
+  ['fOppNum','fOppName','fAccount','fClose','fFulfill','fForecast','fCloseReason',
+   'fCloseSubReason','fAmount','fDiscountStatus','fDaysActivity','fOppTags',
+   'fTotalSeats','fNextStep','fStage','fOwner','fDescription','fSellerRole',
+   'fACV','fACVRisk','fECCOrder','fECCAmount','fPO','fECCDate'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = '—'; el.className = 'value empty'; }
+  });
+
+  document.getElementById('fProducts').textContent = '0 products';
+  document.getElementById('prodBody').innerHTML = '<tr><td colspan="9" class="empty-products"><span class="empty-icon">📦</span>No products added yet</td></tr>';
+  const pc = document.getElementById('prodCount'); if (pc) pc.textContent = '0';
+  const pm = document.getElementById('prodMeta'); if (pm) pm.textContent = '0 items · Sorted by Sort Order';
+
+  document.getElementById('kpiProds').textContent = '0';
+  document.getElementById('kpiTime').textContent = '4m 52s';
+  document.getElementById('kpiTimeDelta').className = 'km-delta neg';
+  document.getElementById('kpiTimeDelta').textContent = 'Target: <30s';
+  document.getElementById('nbaBody').innerHTML = '<div style="text-align:center;padding:14px;color:#bbb;font-size:12px;"><div style="font-size:24px;margin-bottom:6px;">🤖</div>Create an opportunity to see<br/>AI-powered recommendations</div>';
+  const eng = document.getElementById('salesEngBody');
+  if (eng) eng.innerHTML = '<div style="font-size:12px;color:var(--sf-label);text-align:center;padding:10px 0;">Create an opportunity to see engagement data</div>';
+  const btn = document.getElementById('changeStageBtn'); if (btn) btn.style.display = 'none';
+  for (let i = 1; i <= 6; i++) document.getElementById(`s${i}`).className = 'opp-stage-step';
+}
+
+/* ═══════════════════════════════════════════
+   CHAT HISTORY SYSTEM
+═══════════════════════════════════════════ */
+let chatHistory = [];   // [{ id, ts, title, preview, accountId, accountName, accountColor, accountEmoji, tags, messages }]
+let activeSessionId = null;
+
+function snapshotMessages() {
+  // Collect all rendered message bubbles as plain objects
+  return Array.from(document.querySelectorAll('#chatMessages .msg')).map(el => ({
+    role: el.classList.contains('user') ? 'user' : 'agent',
+    html: el.querySelector('.msg-bubble').innerHTML,
+    time: el.querySelector('.msg-time')?.textContent || '',
+  }));
+}
+
+function saveCurrentChatToHistory() {
+  const msgs = snapshotMessages();
+  if (!msgs.length) return;            // nothing to save
+
+  // Build a plain-text preview from the first user message
+  const firstUser = msgs.find(m => m.role === 'user');
+  const preview   = firstUser
+    ? firstUser.html.replace(/<[^>]+>/g, '').trim().slice(0, 80)
+    : msgs[0].html.replace(/<[^>]+>/g, '').trim().slice(0, 80);
+
+  // Derive a title
+  const a     = currentAccount;
+  const title = a ? `${a.name} – ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                  : `Chat – ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+  // Tags from what happened this session
+  const tags = [];
+  if (oppCreated)              tags.push({ label: 'Opp Created',   bg: '#d4edda', color: '#155724' });
+  if (productsAdded.length)   tags.push({ label: `${productsAdded.length} Products`, bg: '#d4e5ff', color: '#0050a0' });
+  if (currentStage > 0)       tags.push({ label: `Stage ${currentStage}`, bg: '#fff3cd', color: '#856404' });
+
+  const entry = {
+    id:           activeSessionId || `s_${Date.now()}`,
+    ts:           Date.now(),
+    title,
+    preview,
+    accountId:    a?.id    || null,
+    accountName:  a?.name  || 'No Account',
+    accountColor: a?.color || '#888',
+    accountEmoji: a?.emoji || '💬',
+    tags,
+    messages: msgs,
+  };
+
+  // Replace if same session id exists, else prepend
+  const idx = chatHistory.findIndex(h => h.id === entry.id);
+  if (idx >= 0) chatHistory[idx] = entry;
+  else          chatHistory.unshift(entry);
+
+  activeSessionId = entry.id;
+  updateHistoryBadge();
+}
+
+function updateHistoryBadge() {
+  const badge = document.getElementById('historyBadge');
+  if (chatHistory.length > 0) {
+    badge.style.display = 'flex';
+    badge.textContent   = chatHistory.length > 9 ? '9+' : chatHistory.length;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+/* ── Start New Chat ──────────────────────── */
+function startNewChat() {
+  saveCurrentChatToHistory();           // archive current
+  activeSessionId = `s_${Date.now()}`; // fresh session id
+  clearChat();
+  // Reset scenario tabs
+  document.querySelectorAll('.scenario-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector('.scenario-tab').classList.add('active');
+  // Update subtitle
+  document.getElementById('chatSubtitle').textContent = 'New conversation · Generative AI';
+  // Welcome message
+  loadWelcome();
+}
+
+/* ── History Panel open/close ────────────── */
+function openHistory() {
+  saveCurrentChatToHistory(); // snapshot before browsing
+  renderHistory('');
+  document.getElementById('historyPanel').classList.add('open');
+  document.getElementById('historySearch').value = '';
+  document.getElementById('historySearch').focus();
+}
+
+function closeHistory() {
+  document.getElementById('historyPanel').classList.remove('open');
+}
+
+/* ── Render History List ─────────────────── */
+function renderHistory(q = '') {
+  const list = document.getElementById('historyList');
+  let filtered = chatHistory;
+  if (q) {
+    const lq = q.toLowerCase();
+    filtered = chatHistory.filter(h =>
+      h.title.toLowerCase().includes(lq) ||
+      h.preview.toLowerCase().includes(lq) ||
+      (h.accountName && h.accountName.toLowerCase().includes(lq))
+    );
+  }
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="history-empty">
+      <span class="he-icon">🕐</span>
+      ${q ? 'No conversations match your search.' : 'No chat history yet.<br/>Start a conversation and use <strong>New Chat</strong> to save it.'}
+    </div>`;
+    return;
+  }
+
+  // Group by date
+  const groups = {};
+  filtered.forEach(h => {
+    const d    = new Date(h.ts);
+    const today = new Date();
+    const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
+    let label;
+    if (d.toDateString() === today.toDateString())     label = 'Today';
+    else if (d.toDateString() === yesterday.toDateString()) label = 'Yesterday';
+    else label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    if (!groups[label]) groups[label] = [];
+    groups[label].push(h);
+  });
+
+  list.innerHTML = Object.entries(groups).map(([label, items]) => `
+    <div class="history-date-label">${label}</div>
+    ${items.map(h => `
+      <div class="history-item ${h.id === activeSessionId ? 'active-session' : ''}"
+           onclick="restoreChat('${h.id}')">
+        <div class="history-item-icon" style="background:${h.accountColor}22">
+          <span>${h.accountEmoji}</span>
+        </div>
+        <div class="history-item-body">
+          <div class="history-item-title">${h.title}</div>
+          <div class="history-item-preview">${h.preview}</div>
+          <div class="history-item-meta">
+            ${h.accountName !== 'No Account' ? `<span class="history-tag" style="background:${h.accountColor}22;color:${h.accountColor}">${h.accountName}</span>` : ''}
+            ${h.tags.map(t => `<span class="history-tag" style="background:${t.bg};color:${t.color}">${t.label}</span>`).join('')}
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
+          <span class="history-item-time">${new Date(h.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+          <button class="history-action-btn" onclick="event.stopPropagation();deleteHistoryItem('${h.id}')" title="Delete">🗑</button>
+        </div>
+      </div>`).join('')}
+  `).join('');
+}
+
+/* ── Restore a history session ───────────── */
+function restoreChat(id) {
+  const entry = chatHistory.find(h => h.id === id);
+  if (!entry) return;
+
+  // Save current before switching (only if different session)
+  if (id !== activeSessionId) saveCurrentChatToHistory();
+
+  activeSessionId = id;
+  closeHistory();
+  clearChat();
+
+  // Restore account context
+  if (entry.accountId) {
+    const acct = ACCOUNTS.find(a => a.id === entry.accountId);
+    if (acct) { currentAccount = acct; updateChatContext(acct); }
+  } else {
+    currentAccount = null; updateChatContext(null);
+  }
+
+  // Re-render messages
+  const box = document.getElementById('chatMessages');
+  entry.messages.forEach(m => {
+    const div = document.createElement('div');
+    div.className = `msg ${m.role} fade-in`;
+    div.innerHTML = `
+      <div class="msg-avatar ${m.role}">${m.role === 'agent' ? '✦' : 'SS'}</div>
+      <div>
+        <div class="msg-bubble">${m.html}</div>
+        <div class="msg-time">${m.time}</div>
+      </div>`;
+    // Disable all buttons in restored messages (read-only history view)
+    div.querySelectorAll('button').forEach(b => { b.disabled = true; b.style.pointerEvents = 'none'; b.style.opacity = '.6'; });
+    box.appendChild(div);
+  });
+  box.scrollTop = box.scrollHeight;
+
+  // Add "restored" notice
+  const notice = document.createElement('div');
+  notice.style.cssText = 'text-align:center;font-size:11px;color:#aaa;padding:8px 0;';
+  notice.innerHTML = `— Restored from history · <a href="#" style="color:var(--sf-blue)" onclick="startNewChat();return false">Start new chat</a> —`;
+  box.appendChild(notice);
+
+  document.getElementById('chatSubtitle').textContent = `Restored · ${entry.title}`;
+}
+
+/* ── Delete a history item ───────────────── */
+function deleteHistoryItem(id) {
+  chatHistory = chatHistory.filter(h => h.id !== id);
+  if (activeSessionId === id) activeSessionId = null;
+  updateHistoryBadge();
+  renderHistory(document.getElementById('historySearch').value);
+}
+
+function clearAllHistory() {
+  if (!chatHistory.length) return;
+  if (!confirm('Clear all chat history?')) return;
+  chatHistory = [];
+  activeSessionId = null;
+  updateHistoryBadge();
+  renderHistory('');
+}
+
+/* ── Boot ─────────────────────────────── */
+window.addEventListener('load', () => {
+  activeSessionId = `s_${Date.now()}`;
+  renderAccountsGrid(ACCOUNTS);
+  renderAccountsList(ACCOUNTS);
+  renderOppsList(OPPORTUNITIES);
+  setTimeout(() => { toggleChat(); }, 500);
+});
+</script>
+</body>
+</html>
